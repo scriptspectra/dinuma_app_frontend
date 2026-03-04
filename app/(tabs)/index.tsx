@@ -1,98 +1,535 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Image, Modal, Animated, Dimensions } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import NotificationsPanel from '@/components/NotificationsPanel';
+
+const { width } = Dimensions.get('window');
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const [isScannerVisible, setIsScannerVisible] = useState(false);
+  const [timeLeft, setTimeLeft] = useState({ hours: '00', minutes: '00', seconds: '00' });
+  const [isNotificationsVisible, setIsNotificationsVisible] = useState(false);
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+
+  const slideAnim = useRef(new Animated.Value(width)).current;
+
+  const openScanner = () => setIsScannerVisible(true);
+  const closeScanner = () => setIsScannerVisible(false);
+
+  const openNotifications = () => {
+    setIsNotificationsVisible(true);
+    Animated.spring(slideAnim, {
+      toValue: 0,
+      useNativeDriver: true,
+      bounciness: 0,
+      speed: 14,
+    }).start();
+  };
+
+  const closeNotifications = () => {
+    Animated.timing(slideAnim, {
+      toValue: width,
+      duration: 300,
+      useNativeDriver: true,
+    }).start(() => {
+      setIsNotificationsVisible(false);
+    });
+  };
+
+  useEffect(() => {
+    const calculateTimeLeft = () => {
+      const now = new Date();
+      const targetTime = new Date(now);
+      targetTime.setHours(22, 0, 0, 0);
+
+      if (now.getTime() > targetTime.getTime()) {
+        targetTime.setDate(targetTime.getDate() + 1);
+      }
+
+      const difference = targetTime.getTime() - now.getTime();
+
+      const hours = Math.floor((difference / (1000 * 60 * 60)) % 24);
+      const minutes = Math.floor((difference / 1000 / 60) % 60);
+      const seconds = Math.floor((difference / 1000) % 60);
+
+      setTimeLeft({
+        hours: hours.toString().padStart(2, '0'),
+        minutes: minutes.toString().padStart(2, '0'),
+        seconds: seconds.toString().padStart(2, '0')
+      });
+    };
+
+
+    calculateTimeLeft();
+
+    const timerInterval = setInterval(calculateTimeLeft, 1000);
+
+    return () => clearInterval(timerInterval);
+  }, []);
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top']}>
+      {/* Header Section */}
+      <View style={styles.header}>
+        <View style={styles.userGreeting}>
+          <View style={styles.avatarContainer}>
+            <Image
+              source={{ uri: 'https://cdn-icons-png.freepik.com/512/180/180658.png' }}
+              style={styles.avatar}
+            />
+          </View>
+          <View style={styles.greetingTextContainer}>
+            <Text style={styles.greetingTitle}>Hello, Nethul!</Text>
+            <Text style={styles.greetingSubtitle}>Feeling lucky today?</Text>
+          </View>
+        </View>
+        <TouchableOpacity style={styles.notifBtn} activeOpacity={0.7} onPress={openNotifications}>
+          <Ionicons name="notifications-outline" size={22} color="#F8FAFC" />
+          <View style={styles.notifBadge} />
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+
+        {/* Hero Card - Next Draw */}
+        <View style={styles.heroCard}>
+          <Text style={styles.drawLabel}>NEXT MEGA DRAW</Text>
+          <Text style={styles.jackpotAmount}>රු.12,500,000</Text>
+
+          <View style={styles.timerContainer}>
+            <View style={styles.timeBox}>
+              <Text style={styles.timeVal}>{timeLeft.hours}</Text>
+              <Text style={styles.timeLabel}>Hrs</Text>
+            </View>
+            <View style={styles.timeBox}>
+              <Text style={styles.timeSeparator}>:</Text>
+            </View>
+            <View style={styles.timeBox}>
+              <Text style={styles.timeVal}>{timeLeft.minutes}</Text>
+              <Text style={styles.timeLabel}>Min</Text>
+            </View>
+            <View style={styles.timeBox}>
+              <Text style={styles.timeSeparator}>:</Text>
+            </View>
+            <View style={styles.timeBox}>
+              <Text style={styles.timeVal}>{timeLeft.seconds}</Text>
+              <Text style={styles.timeLabel}>Sec</Text>
+            </View>
+          </View>
+
+          {/* Abstract background shapes */}
+          <View style={styles.heroCardShape} />
+        </View>
+
+        {/* Action Grid */}
+        <View style={styles.actionGrid}>
+          <TouchableOpacity style={styles.actionCard} activeOpacity={0.8} onPress={openScanner}>
+            <View style={styles.iconBox}>
+              <Ionicons name="scan" size={24} color="#FFFFFF" />
+            </View>
+            <Text style={styles.actionText}>Scan Ticket</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Recent Scans Header */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Recent Scans</Text>
+          <TouchableOpacity>
+            <Text style={styles.seeAll}>See All</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Results List */}
+        <View style={styles.resultsList}>
+          {/* Result 1 - Win */}
+          <View style={styles.resultItem}>
+            <View style={styles.lotteryInfo}>
+              <View style={styles.lotteryLogo}>
+                <Text style={{ fontSize: 20 }}>💰</Text>
+              </View>
+              <View style={styles.lotteryMeta}>
+                <Text style={styles.lotteryName}>Power Ball</Text>
+                <Text style={styles.lotteryDate}>Jan 25, 2026</Text>
+              </View>
+            </View>
+            <View style={[styles.statusBadge, styles.statusWin]}>
+              <Text style={[styles.statusText, styles.statusWinText]}>You Won රු.50!</Text>
+            </View>
+          </View>
+
+          {/* Result 2 - Pending */}
+          <View style={styles.resultItem}>
+            <View style={styles.lotteryInfo}>
+              <View style={styles.lotteryLogo}>
+                <Text style={{ fontSize: 20 }}>🎫</Text>
+              </View>
+              <View style={styles.lotteryMeta}>
+                <Text style={styles.lotteryName}>මහජන සම්පත</Text>
+                <Text style={styles.lotteryDate}>Today, 2:00 PM</Text>
+              </View>
+            </View>
+            <View style={[styles.statusBadge, styles.statusPending]}>
+              <Text style={[styles.statusText, styles.statusPendingText]}>Results Pending</Text>
+            </View>
+          </View>
+
+          {/* Result 3 - No Luck */}
+          <View style={[styles.resultItem, { opacity: 0.6 }]}>
+            <View style={styles.lotteryInfo}>
+              <View style={styles.lotteryLogo}>
+                <Text style={{ fontSize: 20 }}>🎲</Text>
+              </View>
+              <View style={styles.lotteryMeta}>
+                <Text style={styles.lotteryName}>ගොවිසෙත</Text>
+                <Text style={styles.lotteryDate}>Jan 24, 2026</Text>
+              </View>
+            </View>
+            <View style={[styles.statusBadge, styles.statusLost]}>
+              <Text style={[styles.statusText, styles.statusLostText]}>No Luck</Text>
+            </View>
+          </View>
+        </View>
+
+      </ScrollView>
+
+      {/* Mock Scanner Overlay */}
+      <Modal visible={isScannerVisible} transparent={true} animationType="fade">
+        <View style={styles.scanOverlay}>
+          <Text style={styles.scanInstruction}>Align code within frame</Text>
+          <View style={styles.scanFrame}>
+            <View style={styles.scanLine} />
+          </View>
+          <TouchableOpacity style={styles.closeScan} onPress={closeScanner}>
+            <Text style={styles.closeScanText}>Cancel</Text>
+          </TouchableOpacity>
+        </View>
+      </Modal>
+
+      <NotificationsPanel
+        isVisible={isNotificationsVisible}
+        onClose={closeNotifications}
+        slideAnim={slideAnim}
+      />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  container: {
+    flex: 1,
+    backgroundColor: '#0F172A',
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    backgroundColor: '#0F172A',
+    zIndex: 100,
+  },
+  userGreeting: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 12,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  avatarContainer: {
+    width: 45,
+    height: 45,
+    backgroundColor: '#334155',
+    borderRadius: 22.5,
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: '#10B981',
+    shadowColor: '#10B981',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 5,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
+  avatar: {
+    width: '100%',
+    height: '100%',
+  },
+  greetingTextContainer: {
+    justifyContent: 'center',
+  },
+  greetingTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#F8FAFC',
+    lineHeight: 20,
+  },
+  greetingSubtitle: {
+    fontSize: 12,
+    color: '#94A3B8',
+  },
+  notifBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.05)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    position: 'relative',
+  },
+  notifBadge: {
     position: 'absolute',
+    top: 8,
+    right: 10,
+    width: 8,
+    height: 8,
+    backgroundColor: '#EF4444',
+    borderRadius: 4,
+  },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 40,
+  },
+  heroCard: {
+    backgroundColor: '#3a3939',
+    borderRadius: 24,
+    padding: 25,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.4,
+    shadowRadius: 15,
+    elevation: 8,
+    position: 'relative',
+    overflow: 'hidden',
+    borderColor: 'rgba(255,255,255,0.1)',
+    borderWidth: 1,
+    marginTop: 10,
+  },
+  heroCardShape: {
+    position: 'absolute',
+    top: -100,
+    right: -40,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    zIndex: -1,
+  },
+  drawLabel: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.8)',
+    marginBottom: 5,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    fontWeight: '600',
+  },
+  jackpotAmount: {
+    fontSize: 32,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    marginBottom: 20,
+    textShadowColor: 'rgba(0,0,0,0.2)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 4,
+  },
+  timerContainer: {
+    flexDirection: 'row',
+    gap: 15,
+    backgroundColor: 'rgba(0,0,0,0.2)',
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    borderRadius: 16,
+    alignSelf: 'flex-start',
+  },
+  timeBox: {
+    alignItems: 'center',
+  },
+  timeVal: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
+  timeSeparator: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#FFFFFF',
+    marginTop: 0,
+  },
+  timeLabel: {
+    fontSize: 10,
+    color: 'rgba(255,255,255,0.8)',
+  },
+  actionGrid: {
+    marginTop: 25,
+  },
+  actionCard: {
+    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+    padding: 50,
+    borderRadius: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 15,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 4,
+    borderWidth: 1,
+    borderColor: '#10B981',
+  },
+  iconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#10B981',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  actionText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#F8FAFC',
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 15,
+    marginTop: 25,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#F8FAFC',
+  },
+  seeAll: {
+    fontSize: 13,
+    color: '#10B981',
+    fontWeight: '500',
+  },
+  resultsList: {
+    gap: 15,
+  },
+  resultItem: {
+    backgroundColor: '#1E293B',
+    padding: 16,
+    borderRadius: 18,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.05)',
+  },
+  lotteryInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 15,
+  },
+  lotteryLogo: {
+    width: 42,
+    height: 42,
+    backgroundColor: '#334155',
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  lotteryMeta: {
+    justifyContent: 'center',
+  },
+  lotteryName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#F8FAFC',
+    marginBottom: 2,
+  },
+  lotteryDate: {
+    fontSize: 12,
+    color: '#94A3B8',
+  },
+  statusBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  statusText: {
+    fontSize: 11,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  statusWin: {
+    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+    borderColor: 'rgba(16, 185, 129, 0.3)',
+  },
+  statusWinText: {
+    color: '#10B981',
+  },
+  statusPending: {
+    backgroundColor: 'rgba(245, 158, 11, 0.2)',
+    borderColor: 'rgba(245, 158, 11, 0.3)',
+  },
+  statusPendingText: {
+    color: '#FBBF24',
+  },
+  statusLost: {
+    backgroundColor: '#334155',
+    borderColor: 'transparent',
+  },
+  statusLostText: {
+    color: '#94A3B8',
+  },
+  scanOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.95)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  scanInstruction: {
+    color: 'white',
+    marginBottom: 20,
+    fontWeight: '600',
+    fontSize: 16,
+  },
+  scanFrame: {
+    width: 250,
+    height: 250,
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 24,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  scanLine: {
+    width: '100%',
+    height: 2,
+    backgroundColor: '#10B981',
+    position: 'absolute',
+    top: '50%',
+    shadowColor: '#10B981',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 1,
+    shadowRadius: 15,
+    elevation: 5,
+  },
+  closeScan: {
+    marginTop: 40,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.3)',
+    paddingVertical: 12,
+    paddingHorizontal: 30,
+    borderRadius: 30,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+  },
+  closeScanText: {
+    color: 'white',
+    fontWeight: '500',
+    fontSize: 16,
   },
 });
