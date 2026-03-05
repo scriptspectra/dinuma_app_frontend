@@ -67,7 +67,7 @@ export default function NotificationsPanel({ isVisible, onClose, slideAnim }: No
                     styles.backdrop,
                     {
                         opacity: slideAnim.interpolate({
-                            inputRange: [width * 0.2, width], // Backdrop fades in as panel slides left
+                            inputRange: [width * 0.2, width],
                             outputRange: [1, 0],
                             extrapolate: 'clamp',
                         })
@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
         top: 0,
         bottom: 0,
         right: 0,
-        width: width * 0.85, // Takes up 85% of screen
+        width: width * 0.85,
         backgroundColor: '#0F172A',
         borderLeftWidth: 1,
         borderColor: 'rgba(255, 255, 255, 0.1)',
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
         borderColor: 'rgba(255, 255, 255, 0.05)',
     },
     unreadCard: {
-        backgroundColor: 'rgba(16, 185, 129, 0.05)', // Faint green tint for unread
+        backgroundColor: 'rgba(16, 185, 129, 0.05)',
         borderColor: 'rgba(16, 185, 129, 0.2)',
     },
     iconContainer: {

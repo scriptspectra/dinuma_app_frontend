@@ -2,12 +2,14 @@ import React, { useState, useEffect, useRef } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Image, Modal, Animated, Dimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 
 import NotificationsPanel from '@/components/NotificationsPanel';
 
 const { width } = Dimensions.get('window');
 
 export default function HomeScreen() {
+  const router = useRouter();
   const [isScannerVisible, setIsScannerVisible] = useState(false);
   const [timeLeft, setTimeLeft] = useState({ hours: '00', minutes: '00', seconds: '00' });
   const [isNotificationsVisible, setIsNotificationsVisible] = useState(false);
@@ -74,12 +76,16 @@ export default function HomeScreen() {
       {/* Header Section */}
       <View style={styles.header}>
         <View style={styles.userGreeting}>
-          <View style={styles.avatarContainer}>
+          <TouchableOpacity
+            style={styles.avatarContainer}
+            activeOpacity={0.8}
+            onPress={() => router.push('/profile')}
+          >
             <Image
               source={{ uri: 'https://cdn-icons-png.freepik.com/512/180/180658.png' }}
               style={styles.avatar}
             />
-          </View>
+          </TouchableOpacity>
           <View style={styles.greetingTextContainer}>
             <Text style={styles.greetingTitle}>Hello, Nethul!</Text>
             <Text style={styles.greetingSubtitle}>Feeling lucky today?</Text>
