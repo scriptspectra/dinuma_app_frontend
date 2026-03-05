@@ -21,7 +21,7 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.Dinuma_proj"
+      "package": "com.nethulnanayakkara.Dinuma_proj"
     },
     "web": {
       "output": "static",
