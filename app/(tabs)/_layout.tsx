@@ -13,8 +13,8 @@ export default function TabLayout() {
         tabBarButton: HapticTab,
         tabBarStyle: styles.tabBar,
         tabBarShowLabel: true,
-        tabBarActiveTintColor: '#10B981', // Emerald Green active color
-        tabBarInactiveTintColor: '#94A3B8', // Muted slate color for inactive
+        tabBarActiveTintColor: '#10B981',
+        tabBarInactiveTintColor: '#94A3B8',
         tabBarLabelStyle: styles.tabBarLabel,
       }}>
       <Tabs.Screen
@@ -27,7 +27,7 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="explore"
+        name="results"
         options={{
           title: 'Results',
           tabBarIcon: ({ color, focused }) => (
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     left: 20,
     right: 20,
     elevation: 0,
-    backgroundColor: 'rgba(30, 41, 59, 0.95)', // Semi-transparent Slate 800
+    backgroundColor: 'rgba(30, 41, 59, 0.95)',
     borderRadius: 24,
     height: 70,
     shadowColor: '#000',
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.1)',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingBottom: Platform.OS === 'ios' ? 0 : 0, // Reset default expo values
+    paddingBottom: Platform.OS === 'ios' ? 0 : 0,
     paddingTop: 8,
   },
   tabBarLabel: {
