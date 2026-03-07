@@ -1,9 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Image, Modal, Animated, Dimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { CameraView } from 'expo-camera';
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, Animated, Dimensions, Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import NotificationsPanel from '@/components/NotificationsPanel';
+import { Ticket } from '@/src/models/Ticket';
+import { QRScannerService } from '@/src/services/QRScannerService';
 
 const { width } = Dimensions.get('window');
 
@@ -11,12 +14,33 @@ export default function HomeScreen() {
   const [isScannerVisible, setIsScannerVisible] = useState(false);
   const [timeLeft, setTimeLeft] = useState({ hours: '00', minutes: '00', seconds: '00' });
   const [isNotificationsVisible, setIsNotificationsVisible] = useState(false);
+  const [scannedTicket, setScannedTicket] = useState<Ticket | null>(null);
 
-
+  const scannerService = useRef(new QRScannerService()).current;
   const slideAnim = useRef(new Animated.Value(width)).current;
 
-  const openScanner = () => setIsScannerVisible(true);
-  const closeScanner = () => setIsScannerVisible(false);
+  const openScanner = async () => {
+    const granted = await scannerService.requestPermission();
+    if (!granted) {
+      Alert.alert('Permission Denied', 'Camera access is required to scan lottery tickets.');
+      return;
+    }
+    setScannedTicket(null);
+    scannerService.setOnError((error) => {
+      Alert.alert('Scan Error', error.message);
+    });
+    scannerService.startScanning((ticket) => {
+      setScannedTicket(ticket);
+      scannerService.stopScanning();
+    }, 'current-user');
+    setIsScannerVisible(true);
+  };
+
+  const closeScanner = () => {
+    scannerService.stopScanning();
+    setScannedTicket(null);
+    setIsScannerVisible(false);
+  };
 
   const openNotifications = () => {
     setIsNotificationsVisible(true);
@@ -194,15 +218,49 @@ export default function HomeScreen() {
 
       </ScrollView>
 
-      {/* Mock Scanner Overlay */}
+      {/* QR Scanner Overlay */}
       <Modal visible={isScannerVisible} transparent={true} animationType="fade">
         <View style={styles.scanOverlay}>
-          <Text style={styles.scanInstruction}>Align code within frame</Text>
-          <View style={styles.scanFrame}>
-            <View style={styles.scanLine} />
-          </View>
+          {!scannedTicket ? (
+            <>
+              <Text style={styles.scanInstruction}>Align QR code within frame</Text>
+              <View style={styles.scanFrame}>
+                <CameraView
+                  style={StyleSheet.absoluteFillObject}
+                  barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+                  onBarcodeScanned={(result) => {
+                    if (result.data) {
+                      scannerService.handleBarcodeScan(result.data);
+                    }
+                  }}
+                />
+                <View style={styles.scanLine} />
+              </View>
+            </>
+          ) : (
+            <View style={styles.scanResultContainer}>
+              <Ionicons name="checkmark-circle" size={64} color="#10B981" />
+              <Text style={styles.scanResultTitle}>Ticket Scanned!</Text>
+              <Text style={styles.scanResultDetail}>
+                {scannedTicket.getLotteryType()}
+              </Text>
+              <Text style={styles.scanResultDetail}>
+                Draw #{scannedTicket.getDrawNumber()}
+              </Text>
+              <Text style={styles.scanResultDetail}>
+                Numbers: {scannedTicket.getScannedNumbers().join(', ')}
+              </Text>
+              {scannedTicket.getScannedLetter() && (
+                <Text style={styles.scanResultDetail}>
+                  Letter: {scannedTicket.getScannedLetter()}
+                </Text>
+              )}
+            </View>
+          )}
           <TouchableOpacity style={styles.closeScan} onPress={closeScanner}>
-            <Text style={styles.closeScanText}>Cancel</Text>
+            <Text style={styles.closeScanText}>
+              {scannedTicket ? 'Done' : 'Cancel'}
+            </Text>
           </TouchableOpacity>
         </View>
       </Modal>
@@ -517,6 +575,22 @@ const styles = StyleSheet.create({
     shadowOpacity: 1,
     shadowRadius: 15,
     elevation: 5,
+  },
+  scanResultContainer: {
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 30,
+  },
+  scanResultTitle: {
+    color: '#10B981',
+    fontSize: 22,
+    fontWeight: '700',
+    marginTop: 10,
+  },
+  scanResultDetail: {
+    color: '#CBD5E1',
+    fontSize: 15,
+    fontWeight: '500',
   },
   closeScan: {
     marginTop: 40,
