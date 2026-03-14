@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Dimensions, Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { useUser } from '@clerk/clerk-expo';
 
 import NotificationsPanel from '@/components/NotificationsPanel';
 import { Ticket } from '@/src/models/Ticket';
@@ -13,6 +14,7 @@ const { width } = Dimensions.get('window');
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { user } = useUser();
   const [isScannerVisible, setIsScannerVisible] = useState(false);
   const [timeLeft, setTimeLeft] = useState({ hours: '00', minutes: '00', seconds: '00' });
   const [isNotificationsVisible, setIsNotificationsVisible] = useState(false);
@@ -20,6 +22,15 @@ export default function HomeScreen() {
 
   const scannerService = useRef(new QRScannerService()).current;
   const slideAnim = useRef(new Animated.Value(width)).current;
+
+  // Compute a default avatar if the user doesn't have an image uploaded to Clerk
+  const avatarUrl = user?.hasImage 
+    ? user.imageUrl 
+    : 'https://cdn-icons-png.freepik.com/512/180/180658.png';
+
+  // Compute a display name prioritizing firstName, then email prefix, then fallback
+  const primaryEmail = user?.emailAddresses?.find(e => e.id === user.primaryEmailAddressId)?.emailAddress;
+  const displayName = user?.firstName || primaryEmail?.split('@')[0] || 'User';
 
   const openScanner = async () => {
     const granted = await scannerService.requestPermission();
@@ -34,7 +45,7 @@ export default function HomeScreen() {
     scannerService.startScanning((ticket) => {
       setScannedTicket(ticket);
       scannerService.stopScanning();
-    }, 'current-user');
+    }, user?.id || 'current-user');
     setIsScannerVisible(true);
   };
 
@@ -106,12 +117,12 @@ export default function HomeScreen() {
             onPress={() => router.push('/profile')}
           >
             <Image
-              source={{ uri: 'https://cdn-icons-png.freepik.com/512/180/180658.png' }}
+              source={{ uri: avatarUrl }}
               style={styles.avatar}
             />
           </TouchableOpacity>
           <View style={styles.greetingTextContainer}>
-            <Text style={styles.greetingTitle}>Hello, Nethul!</Text>
+            <Text style={styles.greetingTitle}>Hello, {displayName}!</Text>
             <Text style={styles.greetingSubtitle}>Feeling lucky today?</Text>
           </View>
         </View>
