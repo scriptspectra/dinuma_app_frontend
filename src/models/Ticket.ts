@@ -72,6 +72,10 @@ export class Ticket {
         return this.winAmount;
     }
 
+    public getScannedAt(): Date {
+        return this.scannedAt;
+    }
+
     public markAsChecked(status: TicketStatus, amount: number): void {
         this.status = status;
         this.winAmount = amount;

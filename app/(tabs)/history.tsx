@@ -1,11 +1,72 @@
-import React, { useState } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, TextInput } from 'react-native';
+import React, { useEffect, useState, useMemo } from 'react';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity, TextInput, ActivityIndicator } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useUser } from '@clerk/clerk-expo';
+import { LotteryManager } from '@/src/singletons/LotteryManager';
+import { Ticket } from '@/src/models/Ticket';
 
 export default function HistoryScreen() {
+    const { user } = useUser();
+    const [tickets, setTickets] = useState<Ticket[]>([]);
+    const [isLoading, setIsLoading] = useState(false);
     const [activeFilter, setActiveFilter] = useState('All');
+    const [searchQuery, setSearchQuery] = useState('');
+    
     const filters = ['All', 'Wins', 'Pending', 'Loss'];
+
+    const lotteryManager = LotteryManager.getInstance();
+
+    useEffect(() => {
+        if (user) {
+            loadTickets();
+        }
+    }, [user]);
+
+    const loadTickets = async () => {
+        if (!user) return;
+        try {
+            setIsLoading(true);
+            const fetchedTickets = await lotteryManager.getUserTickets(user.id);
+            setTickets(fetchedTickets);
+        } catch (error) {
+            console.error('Error loading tickets:', error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const getLotteryDisplayInfo = (type: string) => {
+        const infoMap: Record<string, { name: string, icon: any, library: 'Ionicons' | 'MaterialCommunityIcons', color: string }> = {
+            'MAHAJANA_SAMPATHA': { name: 'මහජන සම්පත', icon: 'crown', library: 'MaterialCommunityIcons', color: '#FACC15' },
+            'GOVISETHA': { name: 'ගොවිසෙත', icon: 'leaf', library: 'Ionicons', color: '#10B981' },
+            'DHANA_NIDHANAYA': { name: 'ධන නිධානය', icon: 'wallet-outline', library: 'Ionicons', color: '#8B5CF6' },
+            'MEGA_POWER': { name: 'Mega Power', icon: 'flash', library: 'Ionicons', color: '#3B82F6' },
+            'SUBA_DAWASAK': { name: 'සුබ දවසක්', icon: 'calendar-outline', library: 'Ionicons', color: '#F43F5E' },
+        };
+        return infoMap[type] || { name: type, icon: 'ticket-outline', library: 'Ionicons', color: '#A3A3A3' };
+    };
+
+    const filteredTickets = useMemo(() => {
+        return tickets.filter(ticket => {
+            // Filter by status
+            if (activeFilter === 'Wins' && ticket.getStatus() !== 'WIN') return false;
+            if (activeFilter === 'Pending' && ticket.getStatus() !== 'PENDING') return false;
+            if (activeFilter === 'Loss' && ticket.getStatus() !== 'NO_WIN') return false;
+            
+            // Filter by search query (draw number)
+            if (searchQuery && !ticket.getDrawNumber().toString().includes(searchQuery)) return false;
+            
+            return true;
+        });
+    }, [tickets, activeFilter, searchQuery]);
+
+    const renderIcon = (info: any) => {
+        if (info.library === 'Ionicons') {
+            return <Ionicons name={info.icon} size={22} color={info.color} />;
+        }
+        return <MaterialCommunityIcons name={info.icon} size={24} color={info.color} />;
+    };
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
@@ -17,8 +78,11 @@ export default function HistoryScreen() {
                     <Ionicons name="search" size={18} color="#A3A3A3" style={styles.searchIcon} />
                     <TextInput
                         style={styles.searchInput}
-                        placeholder="Search ticket number..."
+                        placeholder="Search draw number..."
                         placeholderTextColor="#A3A3A3"
+                        value={searchQuery}
+                        onChangeText={setSearchQuery}
+                        keyboardType="number-pad"
                     />
                 </View>
 
@@ -37,94 +101,50 @@ export default function HistoryScreen() {
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.mainContent}>
-
-                <Text style={styles.dateHeader}>Today</Text>
-
-                <TouchableOpacity style={styles.historyItem} activeOpacity={0.8}>
-                    <View style={styles.hLeft}>
-                        <View style={styles.hIcon}>
-                            <MaterialCommunityIcons name="crown" size={24} color="#FACC15" />
-                        </View>
-                        <View style={styles.hInfo}>
-                            <Text style={styles.hName}>මහජන සම්පත</Text>
-                            <Text style={styles.hMeta}>#5892 • 10:30 AM</Text>
-                        </View>
+                {isLoading ? (
+                    <ActivityIndicator size="large" color="#10B981" style={{ marginTop: 50 }} />
+                ) : filteredTickets.length > 0 ? (
+                    filteredTickets.map((ticket) => {
+                        const info = getLotteryDisplayInfo(ticket.getLotteryType());
+                        const status = ticket.getStatus();
+                        const date = ticket.getScannedAt();
+                        
+                        return (
+                            <TouchableOpacity key={ticket.getId()} style={styles.historyItem} activeOpacity={0.8}>
+                                <View style={styles.hLeft}>
+                                    <View style={styles.hIcon}>
+                                        {renderIcon(info)}
+                                    </View>
+                                    <View style={styles.hInfo}>
+                                        <Text style={styles.hName}>{info.name}</Text>
+                                        <Text style={styles.hMeta}>
+                                            #{ticket.getDrawNumber()} • {date.toLocaleDateString()}
+                                        </Text>
+                                    </View>
+                                </View>
+                                <View style={styles.hRight}>
+                                    {status === 'WIN' ? (
+                                        <>
+                                            <Text style={styles.winAmount}>Rs. {ticket.getWinAmount()}</Text>
+                                            <Text style={styles.statusWinner}>Winner!</Text>
+                                        </>
+                                    ) : status === 'PENDING' ? (
+                                        <View style={styles.statusPendingBg}>
+                                            <Text style={styles.statusPending}>Pending</Text>
+                                        </View>
+                                    ) : (
+                                        <Text style={styles.statusLoss}>No Win</Text>
+                                    )}
+                                </View>
+                            </TouchableOpacity>
+                        );
+                    })
+                ) : (
+                    <View style={{ alignItems: 'center', marginTop: 100 }}>
+                        <Ionicons name="receipt-outline" size={64} color="#334155" />
+                        <Text style={{ color: '#64748B', marginTop: 16, fontSize: 16 }}>No tickets found</Text>
                     </View>
-                    <View style={styles.hRight}>
-                        <View style={styles.statusPendingBg}>
-                            <Text style={styles.statusPending}>Pending</Text>
-                        </View>
-                    </View>
-                </TouchableOpacity>
-
-                <TouchableOpacity style={[styles.historyItem, { opacity: 0.7 }]} activeOpacity={0.8}>
-                    <View style={styles.hLeft}>
-                        <View style={styles.hIcon}>
-                            <Ionicons name="leaf" size={22} color="#10B981" />
-                        </View>
-                        <View style={styles.hInfo}>
-                            <Text style={styles.hName}>ගොවිසෙත</Text>
-                            <Text style={styles.hMeta}>#2201 • 09:15 AM</Text>
-                        </View>
-                    </View>
-                    <View style={styles.hRight}>
-                        <View style={styles.statusPendingBg}>
-                            <Text style={styles.statusPending}>Pending</Text>
-                        </View>
-                    </View>
-                </TouchableOpacity>
-
-                <Text style={styles.dateHeader}>Yesterday</Text>
-
-                <TouchableOpacity style={[styles.historyItem, { borderColor: 'rgba(16, 185, 129, 0.3)' }]} activeOpacity={0.8}>
-                    <View style={styles.hLeft}>
-                        <View style={styles.hIcon}>
-                            <Ionicons name="home" size={22} color="#3B82F6" />
-                        </View>
-                        <View style={styles.hInfo}>
-                            <Text style={styles.hName}>අද කෝටිපති</Text>
-                            <Text style={styles.hMeta}>#1104 • Jan 25</Text>
-                        </View>
-                    </View>
-                    <View style={styles.hRight}>
-                        <Text style={styles.winAmount}>Rs. 1,000</Text>
-                        <Text style={styles.statusWinner}>Winner!</Text>
-                    </View>
-                </TouchableOpacity>
-
-                <Text style={styles.dateHeader}>Last Week</Text>
-
-                <TouchableOpacity style={styles.historyItem} activeOpacity={0.8}>
-                    <View style={styles.hLeft}>
-                        <View style={styles.hIcon}>
-                            <MaterialCommunityIcons name="crown" size={24} color="#FACC15" />
-                        </View>
-                        <View style={styles.hInfo}>
-                            <Text style={styles.hName}>මහජන සම්පත</Text>
-                            <Text style={styles.hMeta}>#5880 • Jan 20</Text>
-                        </View>
-                    </View>
-                    <View style={styles.hRight}>
-                        <Text style={[styles.winAmount, { fontSize: 13 }]}>Rs. 20</Text>
-                        <Text style={styles.statusWinner}>Won</Text>
-                    </View>
-                </TouchableOpacity>
-
-                <TouchableOpacity style={[styles.historyItem, { opacity: 0.7 }]} activeOpacity={0.8}>
-                    <View style={styles.hLeft}>
-                        <View style={styles.hIcon}>
-                            <Ionicons name="leaf" size={22} color="#10B981" />
-                        </View>
-                        <View style={styles.hInfo}>
-                            <Text style={styles.hName}>ගොවිසෙත</Text>
-                            <Text style={styles.hMeta}>#2190 • Jan 18</Text>
-                        </View>
-                    </View>
-                    <View style={styles.hRight}>
-                        <Text style={styles.statusLoss}>No Win</Text>
-                    </View>
-                </TouchableOpacity>
-
+                )}
             </ScrollView>
         </SafeAreaView>
     );
@@ -133,13 +153,13 @@ export default function HistoryScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#121212',
+        backgroundColor: '#0F172A',
     },
     header: {
         paddingHorizontal: 20,
         paddingTop: 10,
         paddingBottom: 5,
-        backgroundColor: '#121212',
+        backgroundColor: '#0F172A',
         zIndex: 100,
     },
     headerTitle: {
