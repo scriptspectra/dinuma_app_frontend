@@ -27,7 +27,7 @@ export class Parser {
         const numbers = this.extractNumbers(rawData, type);
         const letter = this.extractLetter(rawData);
         const specialComponent = this.extractSpecialComponent(rawData, type);
-        const drawNumber = this.extractDrawNumber(rawData);
+        const drawNumber = parseInt(this.extractDrawNumber(rawData));
 
         const barcodeMatch = rawData.match(/\d{15}/);
         const ticketId = barcodeMatch ? barcodeMatch[0] : Date.now().toString();

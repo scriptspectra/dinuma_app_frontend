@@ -1,14 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { CameraView } from 'expo-camera';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Dimensions, Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Dimensions, Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useUser } from '@clerk/clerk-expo';
 
 import NotificationsPanel from '@/components/NotificationsPanel';
 import { Ticket } from '@/src/models/Ticket';
+import { User } from '@/src/models/User';
 import { QRScannerService } from '@/src/services/QRScannerService';
+import { SupabaseDatabaseService } from '@/src/services/SupabaseDatabaseService';
+import { LotteryManager } from '@/src/singletons/LotteryManager';
 
 const { width } = Dimensions.get('window');
 
@@ -19,9 +22,36 @@ export default function HomeScreen() {
   const [timeLeft, setTimeLeft] = useState({ hours: '00', minutes: '00', seconds: '00' });
   const [isNotificationsVisible, setIsNotificationsVisible] = useState(false);
   const [scannedTicket, setScannedTicket] = useState<Ticket | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const scannerService = useRef(new QRScannerService()).current;
+  const lotteryManager = useRef(LotteryManager.getInstance()).current;
   const slideAnim = useRef(new Animated.Value(width)).current;
+
+  // Sync user with Supabase on mount/load
+  useEffect(() => {
+    if (user) {
+      const syncUser = async () => {
+        try {
+          const primaryEmail = user.emailAddresses.find(
+            (e) => e.id === user.primaryEmailAddressId
+          )?.emailAddress;
+
+          const dbUser = new User(
+            user.id,
+            user.fullName || user.firstName || 'User',
+            primaryEmail || ''
+          );
+          
+          await SupabaseDatabaseService.getInstance().saveUser(dbUser);
+          console.log('User synced with Supabase successfully');
+        } catch (error) {
+          console.error('Failed to sync user with Supabase:', error);
+        }
+      };
+      syncUser();
+    }
+  }, [user]);
 
   // Compute a default avatar if the user doesn't have an image uploaded to Clerk
   const avatarUrl = user?.hasImage 
@@ -39,13 +69,31 @@ export default function HomeScreen() {
       return;
     }
     setScannedTicket(null);
+    setIsSaving(false);
+    
     scannerService.setOnError((error) => {
       Alert.alert('Scan Error', error.message);
     });
-    scannerService.startScanning((ticket) => {
-      setScannedTicket(ticket);
-      scannerService.stopScanning();
-    }, user?.id || 'current-user');
+
+    if (!user?.id) {
+      Alert.alert('Authentication Required', 'Please sign in to scan tickets.');
+      return;
+    }
+
+    scannerService.startScanning(async (ticket) => {
+      try {
+        setIsSaving(true);
+        // Save to Supabase via LotteryManager
+        await lotteryManager.handleNewScan(ticket);
+        
+        setScannedTicket(ticket);
+        scannerService.stopScanning();
+      } catch (error: any) {
+        Alert.alert('Database Error', 'Failed to save ticket: ' + error.message);
+      } finally {
+        setIsSaving(false);
+      }
+    }, user.id);
     setIsScannerVisible(true);
   };
 
@@ -256,21 +304,30 @@ export default function HomeScreen() {
             </>
           ) : (
             <View style={styles.scanResultContainer}>
-              <Ionicons name="checkmark-circle" size={64} color="#10B981" />
-              <Text style={styles.scanResultTitle}>Ticket Scanned!</Text>
-              <Text style={styles.scanResultDetail}>
-                {scannedTicket.getLotteryType()}
-              </Text>
-              <Text style={styles.scanResultDetail}>
-                Draw #{scannedTicket.getDrawNumber()}
-              </Text>
-              <Text style={styles.scanResultDetail}>
-                Numbers: {scannedTicket.getScannedNumbers().join(', ')}
-              </Text>
-              {scannedTicket.getScannedLetter() && (
-                <Text style={styles.scanResultDetail}>
-                  Letter: {scannedTicket.getScannedLetter()}
-                </Text>
+              {isSaving ? (
+                <>
+                  <ActivityIndicator size="large" color="#10B981" />
+                  <Text style={styles.scanResultTitle}>Saving Ticket...</Text>
+                </>
+              ) : (
+                <>
+                  <Ionicons name="checkmark-circle" size={64} color="#10B981" />
+                  <Text style={styles.scanResultTitle}>Ticket Scanned!</Text>
+                  <Text style={styles.scanResultDetail}>
+                    {scannedTicket.getLotteryType()}
+                  </Text>
+                  <Text style={styles.scanResultDetail}>
+                    Draw #{scannedTicket.getDrawNumber()}
+                  </Text>
+                  <Text style={styles.scanResultDetail}>
+                    Numbers: {scannedTicket.getScannedNumbers().join(', ')}
+                  </Text>
+                  {scannedTicket.getScannedLetter() && (
+                    <Text style={styles.scanResultDetail}>
+                      Letter: {scannedTicket.getScannedLetter()}
+                    </Text>
+                  )}
+                </>
               )}
             </View>
           )}
