@@ -1,7 +1,9 @@
-import { useSignUp } from "@clerk/clerk-expo";
+import { useSignUp, useOAuth } from "@clerk/clerk-expo";
+import * as WebBrowser from "expo-web-browser";
+import * as Linking from "expo-linking";
 import { Ionicons } from "@expo/vector-icons";
 import { Link, useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import {
     ActivityIndicator,
     Alert,
@@ -14,9 +16,14 @@ import {
     View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useWarmUpBrowser } from "./sign-in";
+
+WebBrowser.maybeCompleteAuthSession();
 
 export default function SignUpScreen() {
+  useWarmUpBrowser();
   const { isLoaded, signUp, setActive } = useSignUp();
+  const { startOAuthFlow } = useOAuth({ strategy: "oauth_google" });
   const router = useRouter();
 
   const [email, setEmail] = useState("");
@@ -25,6 +32,20 @@ export default function SignUpScreen() {
   const [code, setCode] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  const onSelectAuth = useCallback(async () => {
+    try {
+      const redirectUrl = Linking.createURL('/oauth-native-callback');
+      const { createdSessionId, setActive: setActiveOAuth } = await startOAuthFlow({ redirectUrl });
+      if (createdSessionId && setActiveOAuth) {
+        // Just activate the session. The _layout.tsx guard will handle navigation.
+        await setActiveOAuth({ session: createdSessionId });
+      }
+    } catch (err: any) {
+      console.error("OAuth error", err);
+      Alert.alert("Google Sign-In Failed", err.message ?? "Please try again.");
+    }
+  }, []);
 
   const onSignUpPress = async () => {
     if (!isLoaded) return;
@@ -149,6 +170,21 @@ export default function SignUpScreen() {
                 )}
               </TouchableOpacity>
 
+              <View style={styles.dividerContainer}>
+                <View style={styles.dividerLine} />
+                <Text style={styles.dividerText}>OR</Text>
+                <View style={styles.dividerLine} />
+              </View>
+
+              <TouchableOpacity
+                style={styles.googleBtn}
+                onPress={onSelectAuth}
+                activeOpacity={0.85}
+              >
+                <Ionicons name="logo-google" size={20} color="#F8FAFC" style={{ marginRight: 10 }} />
+                <Text style={styles.googleBtnText}>Continue with Google</Text>
+              </TouchableOpacity>
+
               <View style={styles.footer}>
                 <Text style={styles.footerText}>Already have an account? </Text>
                 <Link href="/(auth)/sign-in" asChild>
@@ -260,6 +296,21 @@ const styles = StyleSheet.create({
   },
   btnDisabled: { opacity: 0.6 },
   btnText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  dividerContainer: { flexDirection: "row", alignItems: "center", marginVertical: 20 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: "rgba(255,255,255,0.1)" },
+  dividerText: { color: "#64748B", paddingHorizontal: 14, fontSize: 13, fontWeight: "600" },
+  googleBtn: {
+    flexDirection: "row",
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    borderRadius: 14,
+    height: 52,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  googleBtnText: { color: "#F8FAFC", fontSize: 16, fontWeight: "600" },
   footer: { flexDirection: "row", justifyContent: "center", marginTop: 20 },
   footerText: { color: "#64748B", fontSize: 14 },
   footerLink: { color: "#10B981", fontSize: 14, fontWeight: "600" },
