@@ -5,7 +5,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { HapticTab } from '@/components/haptic-tab';
 
 export default function TabLayout() {
-
   return (
     <Tabs
       screenOptions={{
