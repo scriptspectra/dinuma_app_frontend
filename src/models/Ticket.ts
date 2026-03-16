@@ -5,7 +5,7 @@ export class Ticket {
     private id: string;
     private userId: string;
     private lotteryType: LotteryType;
-    private drawNumber: string;
+    private drawNumber: number;
     private scannedNumbers: string[];
     private scannedLetter: string | null;
     private scannedSpecialComponent: string | null;
@@ -18,7 +18,7 @@ export class Ticket {
         id: string,
         userId: string,
         lotteryType: LotteryType,
-        drawNumber: string,
+        drawNumber: number,
         scannedNumbers: string[],
         scannedLetter: string | null,
         scannedSpecialComponent: string | null,
@@ -48,7 +48,7 @@ export class Ticket {
         return this.lotteryType;
     }
 
-    public getDrawNumber(): string {
+    public getDrawNumber(): number {
         return this.drawNumber;
     }
 
@@ -70,6 +70,10 @@ export class Ticket {
 
     public getWinAmount(): number {
         return this.winAmount;
+    }
+
+    public getScannedAt(): Date {
+        return this.scannedAt;
     }
 
     public markAsChecked(status: TicketStatus, amount: number): void {

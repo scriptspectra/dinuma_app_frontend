@@ -1,14 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { CameraView } from 'expo-camera';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Dimensions, Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Dimensions, Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useUser } from '@clerk/clerk-expo';
 
 import NotificationsPanel from '@/components/NotificationsPanel';
 import { Ticket } from '@/src/models/Ticket';
+import { User } from '@/src/models/User';
 import { QRScannerService } from '@/src/services/QRScannerService';
+import { SupabaseDatabaseService } from '@/src/services/SupabaseDatabaseService';
+import { LotteryManager } from '@/src/singletons/LotteryManager';
 
 const { width } = Dimensions.get('window');
 
@@ -19,9 +22,65 @@ export default function HomeScreen() {
   const [timeLeft, setTimeLeft] = useState({ hours: '00', minutes: '00', seconds: '00' });
   const [isNotificationsVisible, setIsNotificationsVisible] = useState(false);
   const [scannedTicket, setScannedTicket] = useState<Ticket | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const scannerService = useRef(new QRScannerService()).current;
+  const lotteryManager = useRef(LotteryManager.getInstance()).current;
   const slideAnim = useRef(new Animated.Value(width)).current;
+
+  const [recentTickets, setRecentTickets] = useState<Ticket[]>([]);
+  const [isLoadingTickets, setIsLoadingTickets] = useState(false);
+
+  // Sync user with Supabase on mount/load
+  useEffect(() => {
+    if (user) {
+      const syncUserAndFetch = async () => {
+        try {
+          const primaryEmail = user.emailAddresses.find(
+            (e) => e.id === user.primaryEmailAddressId
+          )?.emailAddress;
+
+          const dbUser = new User(
+            user.id,
+            user.fullName || user.firstName || 'User',
+            primaryEmail || ''
+          );
+          
+          await SupabaseDatabaseService.getInstance().saveUser(dbUser);
+          console.log('User synced with Supabase successfully');
+          
+          // Initial fetch of recent tickets
+          loadRecentTickets(user.id);
+        } catch (error) {
+          console.error('Failed to sync user or fetch tickets:', error);
+        }
+      };
+      syncUserAndFetch();
+    }
+  }, [user]);
+
+  const loadRecentTickets = async (userId: string) => {
+    try {
+      setIsLoadingTickets(true);
+      const tickets = await lotteryManager.getUserTickets(userId);
+      setRecentTickets(tickets.slice(0, 5)); // Show only last 5
+    } catch (error) {
+      console.error('Error loading tickets:', error);
+    } finally {
+      setIsLoadingTickets(false);
+    }
+  };
+
+  const getLotteryDisplayInfo = (type: string) => {
+    const infoMap: Record<string, { name: string, emoji: string }> = {
+      'MAHAJANA_SAMPATHA': { name: 'මහජන සම්පත', emoji: '💰' },
+      'GOVISETHA': { name: 'ගොවිසෙත', emoji: '🌾' },
+      'DHANA_NIDHANAYA': { name: 'ධන නිධානය', emoji: '📦' },
+      'MEGA_POWER': { name: 'Mega Power', emoji: '⚡' },
+      'SUBA_DAWASAK': { name: 'සුබ දවසක්', emoji: '📅' },
+    };
+    return infoMap[type] || { name: type, emoji: '🎫' };
+  };
 
   // Compute a default avatar if the user doesn't have an image uploaded to Clerk
   const avatarUrl = user?.hasImage 
@@ -39,13 +98,34 @@ export default function HomeScreen() {
       return;
     }
     setScannedTicket(null);
+    setIsSaving(false);
+    
     scannerService.setOnError((error) => {
       Alert.alert('Scan Error', error.message);
     });
-    scannerService.startScanning((ticket) => {
-      setScannedTicket(ticket);
-      scannerService.stopScanning();
-    }, user?.id || 'current-user');
+
+    if (!user?.id) {
+      Alert.alert('Authentication Required', 'Please sign in to scan tickets.');
+      return;
+    }
+
+    scannerService.startScanning(async (ticket) => {
+      try {
+        setIsSaving(true);
+        // Save to Supabase via LotteryManager
+        await lotteryManager.handleNewScan(ticket);
+        
+        setScannedTicket(ticket);
+        scannerService.stopScanning();
+        
+        // Refresh recent tickets
+        loadRecentTickets(user.id);
+      } catch (error: any) {
+        Alert.alert('Database Error', 'Failed to save ticket: ' + error.message);
+      } finally {
+        setIsSaving(false);
+      }
+    }, user.id);
     setIsScannerVisible(true);
   };
 
@@ -177,60 +257,52 @@ export default function HomeScreen() {
         {/* Recent Scans Header */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Recent Scans</Text>
-          <TouchableOpacity>
+          <TouchableOpacity onPress={() => router.push('/history')}>
             <Text style={styles.seeAll}>See All</Text>
           </TouchableOpacity>
         </View>
 
         {/* Results List */}
         <View style={styles.resultsList}>
-          {/* Result 1 - Win */}
-          <View style={styles.resultItem}>
-            <View style={styles.lotteryInfo}>
-              <View style={styles.lotteryLogo}>
-                <Text style={{ fontSize: 20 }}>💰</Text>
-              </View>
-              <View style={styles.lotteryMeta}>
-                <Text style={styles.lotteryName}>Power Ball</Text>
-                <Text style={styles.lotteryDate}>Jan 25, 2026</Text>
-              </View>
+          {isLoadingTickets ? (
+            <ActivityIndicator size="small" color="#10B981" style={{ marginVertical: 20 }} />
+          ) : recentTickets.length > 0 ? (
+            recentTickets.map((ticket) => {
+              const info = getLotteryDisplayInfo(ticket.getLotteryType());
+              const status = ticket.getStatus();
+              return (
+                <View key={ticket.getId()} style={styles.resultItem}>
+                  <View style={styles.lotteryInfo}>
+                    <View style={styles.lotteryLogo}>
+                      <Text style={{ fontSize: 20 }}>{info.emoji}</Text>
+                    </View>
+                    <View style={styles.lotteryMeta}>
+                      <Text style={styles.lotteryName}>{info.name}</Text>
+                      <Text style={styles.lotteryDate}>Draw #{ticket.getDrawNumber()}</Text>
+                    </View>
+                  </View>
+                  <View style={[
+                    styles.statusBadge,
+                    status === 'WIN' ? styles.statusWin : 
+                    status === 'PENDING' ? styles.statusPending : styles.statusLost
+                  ]}>
+                    <Text style={[
+                      styles.statusText,
+                      status === 'WIN' ? styles.statusWinText : 
+                      status === 'PENDING' ? styles.statusPendingText : styles.statusLostText
+                    ]}>
+                      {status === 'WIN' ? `You Won රු.${ticket.getWinAmount()}!` : 
+                       status === 'PENDING' ? 'Pending' : 'No Luck'}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })
+          ) : (
+            <View style={{ padding: 20, alignItems: 'center' }}>
+              <Text style={{ color: '#64748B', fontSize: 14 }}>No recent scans found.</Text>
             </View>
-            <View style={[styles.statusBadge, styles.statusWin]}>
-              <Text style={[styles.statusText, styles.statusWinText]}>You Won රු.50!</Text>
-            </View>
-          </View>
-
-          {/* Result 2 - Pending */}
-          <View style={styles.resultItem}>
-            <View style={styles.lotteryInfo}>
-              <View style={styles.lotteryLogo}>
-                <Text style={{ fontSize: 20 }}>🎫</Text>
-              </View>
-              <View style={styles.lotteryMeta}>
-                <Text style={styles.lotteryName}>මහජන සම්පත</Text>
-                <Text style={styles.lotteryDate}>Today, 2:00 PM</Text>
-              </View>
-            </View>
-            <View style={[styles.statusBadge, styles.statusPending]}>
-              <Text style={[styles.statusText, styles.statusPendingText]}>Results Pending</Text>
-            </View>
-          </View>
-
-          {/* Result 3 - No Luck */}
-          <View style={[styles.resultItem, { opacity: 0.6 }]}>
-            <View style={styles.lotteryInfo}>
-              <View style={styles.lotteryLogo}>
-                <Text style={{ fontSize: 20 }}>🎲</Text>
-              </View>
-              <View style={styles.lotteryMeta}>
-                <Text style={styles.lotteryName}>ගොවිසෙත</Text>
-                <Text style={styles.lotteryDate}>Jan 24, 2026</Text>
-              </View>
-            </View>
-            <View style={[styles.statusBadge, styles.statusLost]}>
-              <Text style={[styles.statusText, styles.statusLostText]}>No Luck</Text>
-            </View>
-          </View>
+          )}
         </View>
 
       </ScrollView>
@@ -256,21 +328,30 @@ export default function HomeScreen() {
             </>
           ) : (
             <View style={styles.scanResultContainer}>
-              <Ionicons name="checkmark-circle" size={64} color="#10B981" />
-              <Text style={styles.scanResultTitle}>Ticket Scanned!</Text>
-              <Text style={styles.scanResultDetail}>
-                {scannedTicket.getLotteryType()}
-              </Text>
-              <Text style={styles.scanResultDetail}>
-                Draw #{scannedTicket.getDrawNumber()}
-              </Text>
-              <Text style={styles.scanResultDetail}>
-                Numbers: {scannedTicket.getScannedNumbers().join(', ')}
-              </Text>
-              {scannedTicket.getScannedLetter() && (
-                <Text style={styles.scanResultDetail}>
-                  Letter: {scannedTicket.getScannedLetter()}
-                </Text>
+              {isSaving ? (
+                <>
+                  <ActivityIndicator size="large" color="#10B981" />
+                  <Text style={styles.scanResultTitle}>Saving Ticket...</Text>
+                </>
+              ) : (
+                <>
+                  <Ionicons name="checkmark-circle" size={64} color="#10B981" />
+                  <Text style={styles.scanResultTitle}>Ticket Scanned!</Text>
+                  <Text style={styles.scanResultDetail}>
+                    {scannedTicket.getLotteryType()}
+                  </Text>
+                  <Text style={styles.scanResultDetail}>
+                    Draw #{scannedTicket.getDrawNumber()}
+                  </Text>
+                  <Text style={styles.scanResultDetail}>
+                    Numbers: {scannedTicket.getScannedNumbers().join(', ')}
+                  </Text>
+                  {scannedTicket.getScannedLetter() && (
+                    <Text style={styles.scanResultDetail}>
+                      Letter: {scannedTicket.getScannedLetter()}
+                    </Text>
+                  )}
+                </>
               )}
             </View>
           )}
