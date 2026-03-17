@@ -7,7 +7,6 @@ export class LotteryFactory {
         switch (type) {
             case LotteryType.GOVISETHA:
                 return new Govisetha(type, drawNumber, drawDate);
-            // Add other lotteries here as they are implemented
             default:
                 throw new Error(`Lottery type ${type} is not yet supported for generic instantiation.`);
         }

@@ -1,8 +1,8 @@
-import { Ticket } from '../models/Ticket';
-import { LotteryManager } from './LotteryManager';
-import { LotteryFactory } from '../factories/LotteryFactory';
 import { TicketStatus } from '../enums/TicketStatus';
-import { PrizeTier, MatchingRule } from '../types/MatchingRule';
+import { LotteryFactory } from '../factories/LotteryFactory';
+import { Ticket } from '../models/Ticket';
+import { MatchingRule } from '../types/MatchingRule';
+import { LotteryManager } from './LotteryManager';
 
 export class Validator {
     private static instance: Validator | null = null;
@@ -37,7 +37,6 @@ export class Validator {
             return;
         }
 
-        // Parse the draw date robustly, handling both 'YYYY-MM-DD' and full ISO strings
         let year: number, month: number, date: number;
 
         if (drawData.date && drawData.date.includes('T')) {
@@ -57,7 +56,7 @@ export class Validator {
         const pad = (n: number) => n.toString().padStart(2, '0');
         // Define draw happening at exactly 10:00 PM (22:00) Sri Lanka Time (UTC+05:30)
         const drawHappenedAt = new Date(`${year}-${pad(month)}-${pad(date)}T22:00:00+05:30`);
-        
+
         const now = new Date();
         const sixMonthsAgo = new Date(now);
         sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
@@ -71,7 +70,7 @@ export class Validator {
         // 2 - if not check whether the draw has happened by comparing the draw date with todays date.
         // Assuming the draw results are fully out and checkable EXACTLY at 10:00 PM LK time.
         if (drawHappenedAt > now) {
-            // 4 - if the draw is due run the normal flow of saving it in db for later checking.
+            // 3 - if the draw is due run the normal flow of saving it in db for later checking.
             console.log('Validator: Scenario 4 - Draw Due. Time is before 10PM LK on drawDate.');
             await this.lotteryManager.handleNewScan(ticket);
             return;
@@ -79,8 +78,7 @@ export class Validator {
 
         console.log('Validator: Scenario 3 - In-place result active!');
 
-        // 3 - if the draw has happened, run the in place result.
-        // Pass the exactly formulated draw date object to the lottery class
+        // 4 - if the draw has happened, run the in place result.
         const lotteryLogic = LotteryFactory.createLottery(ticket.getLotteryType(), ticket.getDrawNumber().toString(), drawHappenedAt);
         const rule = lotteryLogic.getMatchingRule();
 
