@@ -1,0 +1,69 @@
+{
+  "profile": {
+    "accountSettings": "Account Settings",
+    "personalInfo": "Personal Info",
+    "notifications": "Notifications",
+    "appSettings": "App Settings",
+    "language": "Language",
+    "currentLanguage": "English",
+    "darkMode": "Dark Mode",
+    "support": "Support",
+    "helpFaq": "Help & FAQ",
+    "privacyPolicy": "Privacy Policy",
+    "logOut": "Log Out"
+  },
+  "home": {
+    "hello": "Hello,",
+    "feelingLucky": "Feeling lucky today?",
+    "nextDraw": "NEXT MEGA DRAW",
+    "hrs": "Hrs",
+    "min": "Min",
+    "sec": "Sec",
+    "scanTicket": "Scan Ticket",
+    "recentScans": "Recent Scans",
+    "seeAll": "See All",
+    "noRecentScans": "No recent scans found.",
+    "youWon": "You Won",
+    "pending": "Pending",
+    "noLuck": "No Luck",
+    "drawNum": "Draw #"
+  },
+  "history": {
+    "myScans": "My Scans",
+    "searchPlaceholder": "Search draw number...",
+    "filterAll": "All",
+    "filterWins": "Wins",
+    "filterPending": "Pending",
+    "filterLoss": "Loss",
+    "noTickets": "No tickets found",
+    "winner": "Winner!",
+    "noWin": "No Win"
+  },
+  "results": {
+    "latestResults": "Latest Results",
+    "tabToday": "Today",
+    "tabYesterday": "Yesterday",
+    "tabPast": "Past Results",
+    "showingDrawsFor": "Showing draws for:",
+    "dateLabel": "Date:",
+    "searchDrawNo": "Draw No...",
+    "promptSelectDate": "Select a date or search a draw number to see results",
+    "promptNoDraws": "No draws found for this date",
+    "drawNo": "No."
+  },
+  "lotteries": {
+    "govisetha": "Govisetha",
+    "mahajana_sampatha": "Mahajana Sampatha",
+    "mahajana sampatha": "Mahajana Sampatha",
+    "dhana_nidhanaya": "Dhana Nidhanaya",
+    "mega_power": "Mega Power",
+    "suba_dawasak": "Suba Dawasak",
+    "ada_kotipathi": "Ada Kotipathi",
+    "ada kotipathi": "Ada Kotipathi",
+    "jathika": "Jathika",
+    "jaya": "Jaya",
+    "mega power": "Mega Power",
+    "dhana nidhanaya": "Dhana Nidhanaya",
+    "suba dawasak": "Suba Dawasak"
+  }
+}
