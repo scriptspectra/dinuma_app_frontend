@@ -2,9 +2,19 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Image, Switch } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useAuth } from '@clerk/clerk-expo';
 
 export default function ProfileScreen() {
     const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+    const { signOut } = useAuth();
+
+    const handleSignOut = async () => {
+        try {
+            await signOut();
+        } catch (error) {
+            console.error("Error signing out:", error);
+        }
+    };
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
@@ -132,7 +142,7 @@ export default function ProfileScreen() {
                     </TouchableOpacity>
                 </View>
 
-                <TouchableOpacity style={styles.logoutBtn} activeOpacity={0.8}>
+                <TouchableOpacity style={styles.logoutBtn} activeOpacity={0.8} onPress={handleSignOut}>
                     <Ionicons name="log-out-outline" size={20} color="#EF4444" style={{ fontWeight: 'bold' }} />
                     <Text style={styles.logoutBtnText}>Log Out</Text>
                 </TouchableOpacity>

@@ -45,10 +45,10 @@ export default function HomeScreen() {
             user.fullName || user.firstName || 'User',
             primaryEmail || ''
           );
-          
+
           await SupabaseDatabaseService.getInstance().saveUser(dbUser);
           console.log('User synced with Supabase successfully');
-          
+
           // Initial fetch of recent tickets
           loadRecentTickets(user.id);
         } catch (error) {
@@ -83,8 +83,8 @@ export default function HomeScreen() {
   };
 
   // Compute a default avatar if the user doesn't have an image uploaded to Clerk
-  const avatarUrl = user?.hasImage 
-    ? user.imageUrl 
+  const avatarUrl = user?.hasImage
+    ? user.imageUrl
     : 'https://cdn-icons-png.freepik.com/512/180/180658.png';
 
   // Compute a display name prioritizing firstName, then email prefix, then fallback
@@ -99,7 +99,7 @@ export default function HomeScreen() {
     }
     setScannedTicket(null);
     setIsSaving(false);
-    
+
     scannerService.setOnError((error) => {
       Alert.alert('Scan Error', error.message);
     });
@@ -114,10 +114,10 @@ export default function HomeScreen() {
         setIsSaving(true);
         // Save to Supabase via LotteryManager
         await lotteryManager.handleNewScan(ticket);
-        
+
         setScannedTicket(ticket);
         scannerService.stopScanning();
-        
+
         // Refresh recent tickets
         loadRecentTickets(user.id);
       } catch (error: any) {
@@ -283,16 +283,16 @@ export default function HomeScreen() {
                   </View>
                   <View style={[
                     styles.statusBadge,
-                    status === 'WIN' ? styles.statusWin : 
-                    status === 'PENDING' ? styles.statusPending : styles.statusLost
+                    status === 'WIN' ? styles.statusWin :
+                      status === 'PENDING' ? styles.statusPending : styles.statusLost
                   ]}>
                     <Text style={[
                       styles.statusText,
-                      status === 'WIN' ? styles.statusWinText : 
-                      status === 'PENDING' ? styles.statusPendingText : styles.statusLostText
+                      status === 'WIN' ? styles.statusWinText :
+                        status === 'PENDING' ? styles.statusPendingText : styles.statusLostText
                     ]}>
-                      {status === 'WIN' ? `You Won රු.${ticket.getWinAmount()}!` : 
-                       status === 'PENDING' ? 'Pending' : 'No Luck'}
+                      {status === 'WIN' ? `You Won රු.${ticket.getWinAmount()}!` :
+                        status === 'PENDING' ? 'Pending' : 'No Luck'}
                     </Text>
                   </View>
                 </View>
@@ -375,7 +375,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#121212',
   },
   header: {
     flexDirection: 'row',
@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingVertical: 15,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#121212',
     zIndex: 100,
   },
   userGreeting: {
