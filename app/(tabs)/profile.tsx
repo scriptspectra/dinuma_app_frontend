@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Image, Switch } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useAuth } from '@clerk/clerk-expo';
+import { useAuth, useUser } from '@clerk/clerk-expo';
 
 export default function ProfileScreen() {
     const [notificationsEnabled, setNotificationsEnabled] = useState(true);
     const { signOut } = useAuth();
+    const { user } = useUser();
 
     const handleSignOut = async () => {
         try {
@@ -23,7 +24,7 @@ export default function ProfileScreen() {
                 <View style={styles.avatarContainer}>
                     <View style={styles.avatarLg}>
                         <Image
-                            source={{ uri: 'https://cdn-icons-png.freepik.com/512/180/180658.png' }}
+                            source={{ uri: user?.imageUrl || 'https://cdn-icons-png.freepik.com/512/180/180658.png' }}
                             style={styles.avatarImg}
                         />
                     </View>
@@ -31,8 +32,8 @@ export default function ProfileScreen() {
                         <Ionicons name="pencil" size={14} color="#FFFFFF" />
                     </TouchableOpacity>
                 </View>
-                <Text style={styles.userName}>Nethul Nanayakkara</Text>
-                <Text style={styles.userEmail}>nethul@example.com</Text>
+                <Text style={styles.userName}>{user?.fullName || 'User Name'}</Text>
+                <Text style={styles.userEmail}>{user?.primaryEmailAddress?.emailAddress || 'user@example.com'}</Text>
             </View>
 
             {/* Stats Grid */}
@@ -55,17 +56,6 @@ export default function ProfileScreen() {
 
                 <Text style={styles.menuTitle}>Account Settings</Text>
                 <View style={styles.menuGroup}>
-                    <TouchableOpacity style={styles.menuItem} activeOpacity={0.7}>
-                        <View style={styles.menuLeft}>
-                            <View style={styles.menuIcon}>
-                                <Ionicons name="person" size={18} color="#F5F5F5" />
-                            </View>
-                            <Text style={styles.menuText}>Personal Info</Text>
-                        </View>
-                        <View style={styles.menuRight}>
-                            <Ionicons name="chevron-forward" size={18} color="#A3A3A3" />
-                        </View>
-                    </TouchableOpacity>
 
                     <View style={[styles.menuItem, { borderBottomWidth: 0 }]}>
                         <View style={styles.menuLeft}>
@@ -101,18 +91,6 @@ export default function ProfileScreen() {
                             <Ionicons name="chevron-forward" size={18} color="#A3A3A3" />
                         </View>
                     </TouchableOpacity>
-
-                    <View style={[styles.menuItem, { borderBottomWidth: 0 }]}>
-                        <View style={styles.menuLeft}>
-                            <View style={styles.menuIcon}>
-                                <Ionicons name="moon" size={18} color="#F5F5F5" />
-                            </View>
-                            <Text style={styles.menuText}>Dark Mode</Text>
-                        </View>
-                        <View style={styles.menuRight}>
-                            <Text style={[styles.menuRightText, { color: '#10B981' }]}>On</Text>
-                        </View>
-                    </View>
                 </View>
 
                 <Text style={styles.menuTitle}>Support</Text>
