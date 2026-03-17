@@ -82,4 +82,36 @@ export class SupabaseDatabaseService implements IDatabaseService {
             throw new Error(`Failed to save user: ${error.message}`);
         }
     }
+
+    private mapLotteryTypeToDbString(enumValue: string): string {
+        switch (enumValue) {
+            case 'MAHAJANA_SAMPATHA': return 'mahajana-sampatha';
+            case 'GOVISETHA': return 'govisetha';
+            case 'DHANA_NIDHANAYA': return 'dhana-nidhanaya';
+            case 'MEGA_POWER': return 'mega-power';
+            case 'SUBA_DAWASAK': return 'suba-dawasak';
+            default: return enumValue.toLowerCase().replace(/_/g, '-');
+        }
+    }
+
+    public async getJayaDrawData(lotteryType: string, drawNumber: number): Promise<any | null> {
+        const dbLotteryType = this.mapLotteryTypeToDbString(lotteryType);
+
+        const { data, error } = await supabase
+            .from('jaya_draws')
+            .select('*')
+            .eq('lottery_name', dbLotteryType)
+            .eq('draw_no', drawNumber)
+            .single();
+
+        if (error) {
+            if (error.code === 'PGRST116') {
+                return null; // No draws found
+            }
+            console.error('Error fetching draw data:', error);
+            throw new Error(`Failed to fetch draw data: ${error.message}`);
+        }
+
+        return data;
+    }
 }

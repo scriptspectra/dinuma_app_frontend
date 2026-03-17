@@ -13,6 +13,7 @@ import { User } from '@/src/models/User';
 import { QRScannerService } from '@/src/services/QRScannerService';
 import { SupabaseDatabaseService } from '@/src/services/SupabaseDatabaseService';
 import { LotteryManager } from '@/src/singletons/LotteryManager';
+import { Validator } from '@/src/singletons/Validator';
 
 const { width } = Dimensions.get('window');
 
@@ -117,8 +118,8 @@ export default function HomeScreen() {
     scannerService.startScanning(async (ticket) => {
       try {
         setIsSaving(true);
-        // Save to Supabase via LotteryManager
-        await lotteryManager.handleNewScan(ticket);
+        // Validate ticket (which handles saving appropriately)
+        await Validator.getInstance().validate(ticket);
 
         setScannedTicket(ticket);
         scannerService.stopScanning();
