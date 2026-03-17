@@ -1,0 +1,65 @@
+{
+  "profile": {
+    "accountSettings": "ගිණුම් සැකසුම්",
+    "personalInfo": "පුද්ගලික තොරතුරු",
+    "notifications": "දැනුම්දීම්",
+    "appSettings": "යෙදුම් සැකසුම්",
+    "language": "භාෂාව",
+    "currentLanguage": "සිංහල",
+    "darkMode": "අඳුරු තේමාව",
+    "support": "සහාය",
+    "helpFaq": "උදව් සහ නිතර අසන ප්‍රශ්න",
+    "privacyPolicy": "රහස්‍යතා ප්‍රතිපත්තිය",
+    "logOut": "ඉවත් වන්න"
+  },
+  "home": {
+    "hello": "ආයුබෝවන්,",
+    "feelingLucky": "අද වාසනාවන්ත දවසක්ද?",
+    "nextDraw": "මීළඟ දැවැන්ත දිනුම් ඇදීම",
+    "hrs": "පැය",
+    "min": "මිනි",
+    "sec": "තත්",
+    "scanTicket": "ටිකට් පත ස්කෑන් කරන්න",
+    "recentScans": "මෑතකාලීන ස්කෑන්",
+    "seeAll": "සියල්ල බලන්න",
+    "noRecentScans": "මෑත කාලීන ස්කෑන් කිසිවක් හමු නොවීය.",
+    "youWon": "ඔබ දිනුවා",
+    "pending": "පොරොත්තුවෙන්",
+    "noLuck": "දිනුමක් නැත",
+    "drawNum": "වරය #"
+  },
+  "history": {
+    "myScans": "මගේ ස්කෑන්",
+    "searchPlaceholder": "දිනුම් ඇදීමේ අංකය සොයන්න...",
+    "filterAll": "සියල්ල",
+    "filterWins": "දිනුම්",
+    "filterPending": "පොරොත්තුවෙන්",
+    "filterLoss": "පරාදයි",
+    "noTickets": "ටිකට් පත් කිසිවක් හමු නොවීය",
+    "winner": "ජයග්‍රාහකයෙක්!",
+    "noWin": "දිනුමක් නැත"
+  },
+  "results": {
+    "latestResults": "නවතම ප්‍රතිඵල",
+    "tabToday": "අද",
+    "tabYesterday": "ඊයේ",
+    "tabPast": "පසුගිය ප්‍රතිඵල",
+    "showingDrawsFor": "සඳහා දිනුම් ඇදීම් දර්ශනය වේ:",
+    "dateLabel": "දිනය:",
+    "searchDrawNo": "දිනුම් ඇදීමේ අංකය...",
+    "promptSelectDate": "ප්‍රතිඵල බැලීමට දිනයක් තෝරන්න හෝ දිනුම් ඇදීමේ අංකයක් සොයන්න",
+    "promptNoDraws": "මෙම දිනය සඳහා දිනුම් ඇදීම් කිසිවක් හමු නොවීය",
+    "drawNo": "අංකය"
+  },
+  "lotteries": {
+    "govisetha": "ගොවිසෙත",
+    "mahajana-sampatha": "මහජන සම්පත",
+    "dhana-nidhanaya": "ධන නිධානය",
+    "mega-power": "මෙගා පවර්",
+    "suba-dawasak": "සුබ දවසක්",
+    "ada-kotipathi": "අද කෝටිපති",
+    "jathika": "ජාතික",
+    "jaya": "ජය",
+    "nlb-jaya": "NLB ජය"
+  }
+}

@@ -3,8 +3,10 @@ import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Image, Switch } f
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth, useUser } from '@clerk/clerk-expo';
+import { useTranslation } from 'react-i18next';
 
 export default function ProfileScreen() {
+    const { t, i18n } = useTranslation();
     const [notificationsEnabled, setNotificationsEnabled] = useState(true);
     const { signOut } = useAuth();
     const { user } = useUser();
@@ -54,7 +56,7 @@ export default function ProfileScreen() {
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.mainContent}>
 
-                <Text style={styles.menuTitle}>Account Settings</Text>
+                <Text style={styles.menuTitle}>{t('profile.accountSettings')}</Text>
                 <View style={styles.menuGroup}>
 
                     <View style={[styles.menuItem, { borderBottomWidth: 0 }]}>
@@ -62,7 +64,7 @@ export default function ProfileScreen() {
                             <View style={styles.menuIcon}>
                                 <Ionicons name="notifications" size={18} color="#F5F5F5" />
                             </View>
-                            <Text style={styles.menuText}>Notifications</Text>
+                            <Text style={styles.menuText}>{t('profile.notifications')}</Text>
                         </View>
                         <View style={styles.menuRight}>
                             <Switch
@@ -77,30 +79,30 @@ export default function ProfileScreen() {
                     </View>
                 </View>
 
-                <Text style={styles.menuTitle}>App Settings</Text>
+                <Text style={styles.menuTitle}>{t('profile.appSettings')}</Text>
                 <View style={styles.menuGroup}>
-                    <TouchableOpacity style={styles.menuItem} activeOpacity={0.7}>
+                    <TouchableOpacity style={styles.menuItem} activeOpacity={0.7} onPress={() => { i18n.changeLanguage(i18n.language === 'en' ? 'si' : 'en'); }}>
                         <View style={styles.menuLeft}>
                             <View style={styles.menuIcon}>
                                 <Ionicons name="language" size={18} color="#F5F5F5" />
                             </View>
-                            <Text style={styles.menuText}>Language</Text>
+                            <Text style={styles.menuText}>{t('profile.language')}</Text>
                         </View>
                         <View style={styles.menuRight}>
-                            <Text style={styles.menuRightText}>English</Text>
+                            <Text style={styles.menuRightText}>{t('profile.currentLanguage')}</Text>
                             <Ionicons name="chevron-forward" size={18} color="#A3A3A3" />
                         </View>
                     </TouchableOpacity>
                 </View>
 
-                <Text style={styles.menuTitle}>Support</Text>
+                <Text style={styles.menuTitle}>{t('profile.support')}</Text>
                 <View style={styles.menuGroup}>
                     <TouchableOpacity style={styles.menuItem} activeOpacity={0.7}>
                         <View style={styles.menuLeft}>
                             <View style={styles.menuIcon}>
                                 <Ionicons name="help-circle" size={18} color="#F5F5F5" />
                             </View>
-                            <Text style={styles.menuText}>Help & FAQ</Text>
+                            <Text style={styles.menuText}>{t('profile.helpFaq')}</Text>
                         </View>
                         <View style={styles.menuRight}>
                             <Ionicons name="chevron-forward" size={18} color="#A3A3A3" />
@@ -112,7 +114,7 @@ export default function ProfileScreen() {
                             <View style={styles.menuIcon}>
                                 <Ionicons name="shield-checkmark" size={18} color="#F5F5F5" />
                             </View>
-                            <Text style={styles.menuText}>Privacy Policy</Text>
+                            <Text style={styles.menuText}>{t('profile.privacyPolicy')}</Text>
                         </View>
                         <View style={styles.menuRight}>
                             <Ionicons name="chevron-forward" size={18} color="#A3A3A3" />
@@ -122,7 +124,7 @@ export default function ProfileScreen() {
 
                 <TouchableOpacity style={styles.logoutBtn} activeOpacity={0.8} onPress={handleSignOut}>
                     <Ionicons name="log-out-outline" size={20} color="#EF4444" style={{ fontWeight: 'bold' }} />
-                    <Text style={styles.logoutBtnText}>Log Out</Text>
+                    <Text style={styles.logoutBtnText}>{t('profile.logOut')}</Text>
                 </TouchableOpacity>
 
             </ScrollView>

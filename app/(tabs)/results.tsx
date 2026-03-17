@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator, TextInput } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet,
+ Text, View, ScrollView, TouchableOpacity, ActivityIndicator, TextInput } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -19,8 +21,9 @@ const formatDisplayDate = (date: Date) => {
 };
 
 export default function ResultsScreen() {
+    const { t } = useTranslation();
     const [activeTab, setActiveTab] = useState('Today');
-    const tabs = ['Today', 'Yesterday', 'Past Results'];
+    const tabs = [t('results.tabToday'), t('results.tabYesterday'), t('results.tabPast')];
 
     const [selectedDate, setSelectedDate] = useState(new Date());
     const [showDatePicker, setShowDatePicker] = useState(false);
@@ -33,11 +36,11 @@ export default function ResultsScreen() {
     // Update selected date based on tab
     useEffect(() => {
         const today = new Date();
-        if (activeTab === 'Today') {
+        if (activeTab === t('results.tabToday')) {
             setSearchDrawNo('');
             setSelectedDate(today);
             fetchResults(today, '');
-        } else if (activeTab === 'Yesterday') {
+        } else if (activeTab === t('results.tabYesterday')) {
             setSearchDrawNo('');
             const yesterday = new Date(today);
             yesterday.setDate(yesterday.getDate() - 1);
@@ -56,7 +59,7 @@ export default function ResultsScreen() {
             
             let query = supabase.from('jaya_draws').select('*');
             
-            if (activeTab === 'Past Results' && drawNo.trim() !== '') {
+            if (activeTab === t('results.tabPast') && drawNo.trim() !== '') {
                 query = query.eq('draw_no', parseInt(drawNo, 10));
             } else {
                 const dateString = getLocalDateString(targetDate);
@@ -124,7 +127,7 @@ export default function ResultsScreen() {
             {/* Header */}
             <View style={styles.header}>
                 <View style={styles.headerTop}>
-                    <Text style={styles.pageTitle}>Latest Results</Text>
+                    <Text style={styles.pageTitle}>{t('results.latestResults')}</Text>
                 </View>
 
                 <View style={styles.dateTabs}>
@@ -140,17 +143,17 @@ export default function ResultsScreen() {
                     ))}
                 </View>
                 
-                {activeTab === 'Past Results' && (
+                {activeTab === t('results.tabPast') && (
                     <View style={styles.pastResultsFilters}>
                         <TouchableOpacity style={styles.filterBtn} onPress={() => setShowDatePicker(true)}>
                             <Ionicons name="calendar-outline" size={18} color="#10B981" />
-                            <Text style={styles.filterBtnText}>Date: {formatDisplayDate(selectedDate)}</Text>
+                            <Text style={styles.filterBtnText}>{t('results.dateLabel')} {formatDisplayDate(selectedDate)}</Text>
                         </TouchableOpacity>
                         
                         <View style={styles.searchDrawBox}>
                             <TextInput
                                 style={styles.searchDrawInput}
-                                placeholder="Draw No..."
+                                placeholder={t('results.searchDrawNo')}
                                 placeholderTextColor="#A3A3A3"
                                 value={searchDrawNo}
                                 onChangeText={setSearchDrawNo}
@@ -164,10 +167,10 @@ export default function ResultsScreen() {
                 )}
 
                 {/* Date Display (useful for Today/Yesterday) */}
-                {activeTab !== 'Past Results' && (
+                {activeTab !== t('results.tabPast') && (
                     <View style={{ alignItems: 'center', marginTop: 12 }}>
                         <Text style={{ color: '#10B981', fontSize: 13, fontWeight: '600' }}>
-                            Showing draws for: {formatDisplayDate(selectedDate)}
+                            {t('results.showingDrawsFor')} {formatDisplayDate(selectedDate)}
                         </Text>
                     </View>
                 )}
@@ -201,13 +204,15 @@ export default function ResultsScreen() {
                                                 {renderIcon(info)}
                                             </View>
                                             <View style={styles.lottoDetails}>
-                                                <Text style={styles.lottoName}>{item.lottery_name}</Text>
+                                                <Text style={styles.lottoName}>
+                                                    {t(`lotteries.${item.lottery_name.toLowerCase().replace(/ /g, '_')}`, { defaultValue: item.lottery_name })}
+                                                </Text>
                                                 <Text style={styles.drawDate}>
                                                     {formatDisplayDate(new Date(item.date))}
                                                 </Text>
                                             </View>
                                         </View>
-                                        <Text style={styles.drawNo}>No. {item.draw_no}</Text>
+                                        <Text style={styles.drawNo}>{t('results.drawNo')} {item.draw_no}</Text>
                                     </View>
 
                                     <View style={styles.ballsRow}>
@@ -233,7 +238,7 @@ export default function ResultsScreen() {
                      <View style={{ alignItems: 'center', marginTop: 80 }}>
                         <Ionicons name="receipt-outline" size={64} color="#334155" />
                         <Text style={{ color: '#64748B', marginTop: 16, fontSize: 16 }}>
-                            {activeTab === 'Past Results' ? 'Select a date or search a draw number to see results' : 'No draws found for this date'}
+                            {activeTab === t('results.tabPast') ? t('results.promptSelectDate') : t('results.promptNoDraws')}
                         </Text>
                     </View>
                 )}
