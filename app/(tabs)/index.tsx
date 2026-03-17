@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { CameraView } from 'expo-camera';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, Dimensions, Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -12,10 +13,12 @@ import { User } from '@/src/models/User';
 import { QRScannerService } from '@/src/services/QRScannerService';
 import { SupabaseDatabaseService } from '@/src/services/SupabaseDatabaseService';
 import { LotteryManager } from '@/src/singletons/LotteryManager';
+import { Validator } from '@/src/singletons/Validator';
 
 const { width } = Dimensions.get('window');
 
 export default function HomeScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { user } = useUser();
   const [isScannerVisible, setIsScannerVisible] = useState(false);
@@ -72,14 +75,17 @@ export default function HomeScreen() {
   };
 
   const getLotteryDisplayInfo = (type: string) => {
-    const infoMap: Record<string, { name: string, emoji: string }> = {
-      'MAHAJANA_SAMPATHA': { name: 'මහජන සම්පත', emoji: '💰' },
-      'GOVISETHA': { name: 'ගොවිසෙත', emoji: '🌾' },
-      'DHANA_NIDHANAYA': { name: 'ධන නිධානය', emoji: '📦' },
-      'MEGA_POWER': { name: 'Mega Power', emoji: '⚡' },
-      'SUBA_DAWASAK': { name: 'සුබ දවසක්', emoji: '📅' },
+    const emojiMap: Record<string, string> = {
+      'MAHAJANA_SAMPATHA': '💰',
+      'GOVISETHA': '🌾',
+      'DHANA_NIDHANAYA': '📦',
+      'MEGA_POWER': '⚡',
+      'SUBA_DAWASAK': '📅',
     };
-    return infoMap[type] || { name: type, emoji: '🎫' };
+    return { 
+        name: t(`lotteries.${type.toLowerCase().replace(/ /g, '_')}`, { defaultValue: type }), 
+        emoji: emojiMap[type] || '🎫' 
+    };
   };
 
   // Compute a default avatar if the user doesn't have an image uploaded to Clerk
@@ -112,8 +118,8 @@ export default function HomeScreen() {
     scannerService.startScanning(async (ticket) => {
       try {
         setIsSaving(true);
-        // Save to Supabase via LotteryManager
-        await lotteryManager.handleNewScan(ticket);
+        // Validate ticket (which handles saving appropriately)
+        await Validator.getInstance().validate(ticket);
 
         setScannedTicket(ticket);
         scannerService.stopScanning();
@@ -202,8 +208,8 @@ export default function HomeScreen() {
             />
           </TouchableOpacity>
           <View style={styles.greetingTextContainer}>
-            <Text style={styles.greetingTitle}>Hello, {displayName}!</Text>
-            <Text style={styles.greetingSubtitle}>Feeling lucky today?</Text>
+            <Text style={styles.greetingTitle}>{t('home.hello')} {displayName}!</Text>
+            <Text style={styles.greetingSubtitle}>{t('home.feelingLucky')}</Text>
           </View>
         </View>
         <TouchableOpacity style={styles.notifBtn} activeOpacity={0.7} onPress={openNotifications}>
@@ -216,27 +222,27 @@ export default function HomeScreen() {
 
         {/* Hero Card - Next Draw */}
         <View style={styles.heroCard}>
-          <Text style={styles.drawLabel}>NEXT MEGA DRAW</Text>
+          <Text style={styles.drawLabel}>{t('home.nextDraw')}</Text>
           <Text style={styles.jackpotAmount}>රු.12,500,000</Text>
 
           <View style={styles.timerContainer}>
             <View style={styles.timeBox}>
               <Text style={styles.timeVal}>{timeLeft.hours}</Text>
-              <Text style={styles.timeLabel}>Hrs</Text>
+              <Text style={styles.timeLabel}>{t('home.hrs')}</Text>
             </View>
             <View style={styles.timeBox}>
               <Text style={styles.timeSeparator}>:</Text>
             </View>
             <View style={styles.timeBox}>
               <Text style={styles.timeVal}>{timeLeft.minutes}</Text>
-              <Text style={styles.timeLabel}>Min</Text>
+              <Text style={styles.timeLabel}>{t('home.min')}</Text>
             </View>
             <View style={styles.timeBox}>
               <Text style={styles.timeSeparator}>:</Text>
             </View>
             <View style={styles.timeBox}>
               <Text style={styles.timeVal}>{timeLeft.seconds}</Text>
-              <Text style={styles.timeLabel}>Sec</Text>
+              <Text style={styles.timeLabel}>{t('home.sec')}</Text>
             </View>
           </View>
 
@@ -250,15 +256,15 @@ export default function HomeScreen() {
             <View style={styles.iconBox}>
               <Ionicons name="scan" size={24} color="#FFFFFF" />
             </View>
-            <Text style={styles.actionText}>Scan Ticket</Text>
+            <Text style={styles.actionText}>{t('home.scanTicket')}</Text>
           </TouchableOpacity>
         </View>
 
         {/* Recent Scans Header */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Recent Scans</Text>
+          <Text style={styles.sectionTitle}>{t('home.recentScans')}</Text>
           <TouchableOpacity onPress={() => router.push('/history')}>
-            <Text style={styles.seeAll}>See All</Text>
+            <Text style={styles.seeAll}>{t('home.seeAll')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -278,7 +284,7 @@ export default function HomeScreen() {
                     </View>
                     <View style={styles.lotteryMeta}>
                       <Text style={styles.lotteryName}>{info.name}</Text>
-                      <Text style={styles.lotteryDate}>Draw #{ticket.getDrawNumber()}</Text>
+                      <Text style={styles.lotteryDate}>{t('home.drawNum')}{ticket.getDrawNumber()}</Text>
                     </View>
                   </View>
                   <View style={[
@@ -291,8 +297,8 @@ export default function HomeScreen() {
                       status === 'WIN' ? styles.statusWinText :
                         status === 'PENDING' ? styles.statusPendingText : styles.statusLostText
                     ]}>
-                      {status === 'WIN' ? `You Won රු.${ticket.getWinAmount()}!` :
-                        status === 'PENDING' ? 'Pending' : 'No Luck'}
+                      {status === 'WIN' ? `${t('home.youWon')} රු.${ticket.getWinAmount()}!` :
+                        status === 'PENDING' ? t('home.pending') : t('home.noLuck')}
                     </Text>
                   </View>
                 </View>
@@ -300,7 +306,7 @@ export default function HomeScreen() {
             })
           ) : (
             <View style={{ padding: 20, alignItems: 'center' }}>
-              <Text style={{ color: '#64748B', fontSize: 14 }}>No recent scans found.</Text>
+              <Text style={{ color: '#64748B', fontSize: 14 }}>{t('home.noRecentScans')}</Text>
             </View>
           )}
         </View>

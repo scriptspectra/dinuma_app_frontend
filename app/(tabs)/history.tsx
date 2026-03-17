@@ -1,5 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, TextInput, ActivityIndicator } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet,
+ Text, View, ScrollView, TouchableOpacity, TextInput, ActivityIndicator } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useUser } from '@clerk/clerk-expo';
@@ -7,13 +9,15 @@ import { LotteryManager } from '@/src/singletons/LotteryManager';
 import { Ticket } from '@/src/models/Ticket';
 
 export default function HistoryScreen() {
+    const { t } = useTranslation();
     const { user } = useUser();
     const [tickets, setTickets] = useState<Ticket[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [activeFilter, setActiveFilter] = useState('All');
     const [searchQuery, setSearchQuery] = useState('');
 
-    const filters = ['All', 'Wins', 'Pending', 'Loss'];
+    const filters = [t('history.filterAll'), t('history.filterWins'), t('history.filterPending'), t('history.filterLoss')];
+    // we must also map active filter logic
 
     const lotteryManager = LotteryManager.getInstance();
 
@@ -37,22 +41,23 @@ export default function HistoryScreen() {
     };
 
     const getLotteryDisplayInfo = (type: string) => {
-        const infoMap: Record<string, { name: string, icon: any, library: 'Ionicons' | 'MaterialCommunityIcons', color: string }> = {
-            'MAHAJANA_SAMPATHA': { name: 'මහජන සම්පත', icon: 'crown', library: 'MaterialCommunityIcons', color: '#FACC15' },
-            'GOVISETHA': { name: 'ගොවිසෙත', icon: 'leaf', library: 'Ionicons', color: '#10B981' },
-            'DHANA_NIDHANAYA': { name: 'ධන නිධානය', icon: 'wallet-outline', library: 'Ionicons', color: '#8B5CF6' },
-            'MEGA_POWER': { name: 'Mega Power', icon: 'flash', library: 'Ionicons', color: '#3B82F6' },
-            'SUBA_DAWASAK': { name: 'සුබ දවසක්', icon: 'calendar-outline', library: 'Ionicons', color: '#F43F5E' },
+        const infoMap: Record<string, { icon: any, library: 'Ionicons' | 'MaterialCommunityIcons', color: string }> = {
+            'MAHAJANA_SAMPATHA': { icon: 'crown', library: 'MaterialCommunityIcons', color: '#FACC15' },
+            'GOVISETHA': { icon: 'leaf', library: 'Ionicons', color: '#10B981' },
+            'DHANA_NIDHANAYA': { icon: 'wallet-outline', library: 'Ionicons', color: '#8B5CF6' },
+            'MEGA_POWER': { icon: 'flash', library: 'Ionicons', color: '#3B82F6' },
+            'SUBA_DAWASAK': { icon: 'calendar-outline', library: 'Ionicons', color: '#F43F5E' },
         };
-        return infoMap[type] || { name: type, icon: 'ticket-outline', library: 'Ionicons', color: '#A3A3A3' };
+        const info = infoMap[type] || { icon: 'ticket-outline', library: 'Ionicons', color: '#A3A3A3' };
+        return { name: t(`lotteries.${type.toLowerCase().replace(/ /g, '_')}`, { defaultValue: type }), ...info };
     };
 
     const filteredTickets = useMemo(() => {
         return tickets.filter(ticket => {
             // Filter by status
-            if (activeFilter === 'Wins' && ticket.getStatus() !== 'WIN') return false;
-            if (activeFilter === 'Pending' && ticket.getStatus() !== 'PENDING') return false;
-            if (activeFilter === 'Loss' && ticket.getStatus() !== 'NO_WIN') return false;
+            if (activeFilter === t('history.filterWins') && ticket.getStatus() !== 'WIN') return false;
+            if (activeFilter === t('history.filterPending') && ticket.getStatus() !== 'PENDING') return false;
+            if (activeFilter === t('history.filterLoss') && ticket.getStatus() !== 'NO_WIN') return false;
 
             // Filter by search query (draw number)
             if (searchQuery && !ticket.getDrawNumber().toString().includes(searchQuery)) return false;
@@ -72,13 +77,13 @@ export default function HistoryScreen() {
         <SafeAreaView style={styles.container} edges={['top']}>
             {/* Header */}
             <View style={styles.header}>
-                <Text style={styles.headerTitle}>My Scans</Text>
+                <Text style={styles.headerTitle}>{t('history.myScans')}</Text>
 
                 <View style={styles.searchBox}>
                     <Ionicons name="search" size={18} color="#A3A3A3" style={styles.searchIcon} />
                     <TextInput
                         style={styles.searchInput}
-                        placeholder="Search draw number..."
+                        placeholder={t('history.searchPlaceholder')}
                         placeholderTextColor="#A3A3A3"
                         value={searchQuery}
                         onChangeText={setSearchQuery}
@@ -126,14 +131,14 @@ export default function HistoryScreen() {
                                     {status === 'WIN' ? (
                                         <>
                                             <Text style={styles.winAmount}>Rs. {ticket.getWinAmount()}</Text>
-                                            <Text style={styles.statusWinner}>Winner!</Text>
+                                            <Text style={styles.statusWinner}>{t('history.winner')}</Text>
                                         </>
                                     ) : status === 'PENDING' ? (
                                         <View style={styles.statusPendingBg}>
-                                            <Text style={styles.statusPending}>Pending</Text>
+                                            <Text style={styles.statusPending}>{t('history.filterPending')}</Text>
                                         </View>
                                     ) : (
-                                        <Text style={styles.statusLoss}>No Win</Text>
+                                        <Text style={styles.statusLoss}>{t('history.noWin')}</Text>
                                     )}
                                 </View>
                             </TouchableOpacity>
@@ -142,7 +147,7 @@ export default function HistoryScreen() {
                 ) : (
                     <View style={{ alignItems: 'center', marginTop: 100 }}>
                         <Ionicons name="receipt-outline" size={64} color="#334155" />
-                        <Text style={{ color: '#64748B', marginTop: 16, fontSize: 16 }}>No tickets found</Text>
+                        <Text style={{ color: '#64748B', marginTop: 16, fontSize: 16 }}>{t('history.noTickets')}</Text>
                     </View>
                 )}
             </ScrollView>

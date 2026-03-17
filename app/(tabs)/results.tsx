@@ -1,20 +1,125 @@
-import React, { useState } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Modal } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet,
+ Text, View, ScrollView, TouchableOpacity, ActivityIndicator, TextInput } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { supabase } from '@/src/lib/supabase';
+
+// Helper to get local date string YYYY-MM-DD
+const getLocalDateString = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
+
+// Helper for UI date format like 'Jan 26, 2026'
+const formatDisplayDate = (date: Date) => {
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+};
 
 export default function ResultsScreen() {
+    const { t } = useTranslation();
     const [activeTab, setActiveTab] = useState('Today');
-    const tabs = ['Today', 'Yesterday', 'Past Results'];
+    const tabs = [t('results.tabToday'), t('results.tabYesterday'), t('results.tabPast')];
 
-    // Custom Date UI mock state
-    const [showDatePickerMock, setShowDatePickerMock] = useState(false);
-    const [selectedMockDate, setSelectedMockDate] = useState('Jan 26, 2026');
+    const [selectedDate, setSelectedDate] = useState(new Date());
+    const [showDatePicker, setShowDatePicker] = useState(false);
+    const [searchDrawNo, setSearchDrawNo] = useState('');
+    
+    // Data states
+    const [results, setResults] = useState<any[]>([]);
+    const [isLoading, setIsLoading] = useState(false);
 
-    const selectMockDate = () => {
-        setSelectedMockDate('Feb 14, 2026');
-        setActiveTab('Past Results');
-        setShowDatePickerMock(false);
+    // Update selected date based on tab
+    useEffect(() => {
+        const today = new Date();
+        if (activeTab === t('results.tabToday')) {
+            setSearchDrawNo('');
+            setSelectedDate(today);
+            fetchResults(today, '');
+        } else if (activeTab === t('results.tabYesterday')) {
+            setSearchDrawNo('');
+            const yesterday = new Date(today);
+            yesterday.setDate(yesterday.getDate() - 1);
+            setSelectedDate(yesterday);
+            fetchResults(yesterday, '');
+        } else {
+            // Past Results Tab
+            setResults([]);
+            setSearchDrawNo('');
+        }
+    }, [activeTab]);
+
+    const fetchResults = async (targetDate: Date, drawNo: string = '') => {
+        try {
+            setIsLoading(true);
+            
+            let query = supabase.from('jaya_draws').select('*');
+            
+            if (activeTab === t('results.tabPast') && drawNo.trim() !== '') {
+                query = query.eq('draw_no', parseInt(drawNo, 10));
+            } else {
+                const dateString = getLocalDateString(targetDate);
+                query = query.eq('date', dateString);
+            }
+            
+            const { data, error } = await query.order('lottery_name', { ascending: true });
+
+            if (error) {
+                console.error('Error fetching results:', error);
+                setResults([]);
+            } else {
+                setResults(data || []);
+            }
+        } catch (err) {
+            console.error('Exception fetching results:', err);
+            setResults([]);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleDateChange = (event: any, selected?: Date) => {
+        setShowDatePicker(false); // Hide picker on selection
+        if (selected) {
+            setSelectedDate(selected);
+            setSearchDrawNo('');
+            fetchResults(selected, '');
+        }
+    };
+
+    const handleDrawNoSearch = () => {
+        if (searchDrawNo.trim() !== '') {
+            fetchResults(selectedDate, searchDrawNo);
+        }
+    };
+    
+    // Get lottery styling
+    const getLotteryDisplayInfo = (lotteryName: string) => {
+        const nameUpper = lotteryName.toUpperCase();
+        if (nameUpper.includes('MAHAJANA') || nameUpper.includes('මහජන')) {
+            return { icon: 'crown', library: 'MaterialCommunityIcons', color: '#FACC15', bg: 'rgba(250, 204, 21, 0.1)' };
+        } else if (nameUpper.includes('GOVI') || nameUpper.includes('ගොවි')) {
+            return { icon: 'leaf', library: 'Ionicons', color: '#10B981', bg: 'rgba(16, 185, 129, 0.1)' };
+        } else if (nameUpper.includes('ADA KOTIPATHI') || nameUpper.includes('අද කෝටිපති')) {
+            return { icon: 'home', library: 'Ionicons', color: '#3B82F6', bg: 'rgba(59, 130, 246, 0.1)' };
+        } else if (nameUpper.includes('JATHIKA') || nameUpper.includes('ජාතික')) {
+            return { icon: 'star', library: 'Ionicons', color: '#A855F7', bg: 'rgba(168, 85, 247, 0.1)' };
+        } else if (nameUpper.includes('JAYA') || nameUpper.includes('ජය')) {
+            return { icon: 'trophy', library: 'Ionicons', color: '#EC4899', bg: 'rgba(236, 72, 153, 0.1)' };
+        } else {
+            return { icon: 'ticket', library: 'Ionicons', color: '#A3A3A3', bg: 'rgba(255, 255, 255, 0.1)' };
+        }
+    };
+
+    const renderIcon = (info: any) => {
+        if (info.library === 'Ionicons') {
+            return <Ionicons name={info.icon} size={20} color={info.color} />;
+        }
+        return <MaterialCommunityIcons name={info.icon} size={20} color={info.color} />;
     };
 
     return (
@@ -22,10 +127,7 @@ export default function ResultsScreen() {
             {/* Header */}
             <View style={styles.header}>
                 <View style={styles.headerTop}>
-                    <Text style={styles.pageTitle}>Latest Results</Text>
-                    <TouchableOpacity onPress={() => setShowDatePickerMock(true)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                        <Ionicons name="calendar-outline" size={24} color="#F5F5F5" />
-                    </TouchableOpacity>
+                    <Text style={styles.pageTitle}>{t('results.latestResults')}</Text>
                 </View>
 
                 <View style={styles.dateTabs}>
@@ -40,199 +142,106 @@ export default function ResultsScreen() {
                         </TouchableOpacity>
                     ))}
                 </View>
-            </View>
-
-            {/* Mock Date Picker UI */}
-            <Modal visible={showDatePickerMock} transparent={true} animationType="slide">
-                <View style={styles.modalOverlay}>
-                    <View style={styles.calendarModal}>
-                        <View style={styles.calendarHeader}>
-                            <Text style={styles.calendarTitle}>Select Date</Text>
-                            <TouchableOpacity onPress={() => setShowDatePickerMock(false)}>
-                                <Ionicons name="close" size={24} color="#A3A3A3" />
+                
+                {activeTab === t('results.tabPast') && (
+                    <View style={styles.pastResultsFilters}>
+                        <TouchableOpacity style={styles.filterBtn} onPress={() => setShowDatePicker(true)}>
+                            <Ionicons name="calendar-outline" size={18} color="#10B981" />
+                            <Text style={styles.filterBtnText}>{t('results.dateLabel')} {formatDisplayDate(selectedDate)}</Text>
+                        </TouchableOpacity>
+                        
+                        <View style={styles.searchDrawBox}>
+                            <TextInput
+                                style={styles.searchDrawInput}
+                                placeholder={t('results.searchDrawNo')}
+                                placeholderTextColor="#A3A3A3"
+                                value={searchDrawNo}
+                                onChangeText={setSearchDrawNo}
+                                keyboardType="numeric"
+                            />
+                            <TouchableOpacity style={styles.searchDrawBtn} onPress={handleDrawNoSearch}>
+                                <Ionicons name="search" size={18} color="#FFF" />
                             </TouchableOpacity>
                         </View>
-                        {/* Mock Calendar Grid purely for visual representation */}
-                        <View style={styles.calendarGrid}>
-                            <View style={styles.calendarRow}>
-                                <Text style={styles.calDay}>S</Text><Text style={styles.calDay}>M</Text><Text style={styles.calDay}>T</Text><Text style={styles.calDay}>W</Text><Text style={styles.calDay}>T</Text><Text style={styles.calDay}>F</Text><Text style={styles.calDay}>S</Text>
-                            </View>
-                            <View style={styles.calendarRow}>
-                                <Text style={styles.calDateEmpty}></Text><Text style={styles.calDateEmpty}></Text><Text style={styles.calDate}>1</Text><Text style={styles.calDate}>2</Text><Text style={styles.calDate}>3</Text><Text style={styles.calDate}>4</Text><Text style={styles.calDate}>5</Text>
-                            </View>
-                            <View style={styles.calendarRow}>
-                                <Text style={styles.calDate}>6</Text><Text style={styles.calDate}>7</Text><Text style={styles.calDate}>8</Text><Text style={styles.calDate}>9</Text><Text style={styles.calDate}>10</Text><Text style={styles.calDate}>11</Text><Text style={styles.calDate}>12</Text>
-                            </View>
-                            <View style={styles.calendarRow}>
-                                <Text style={styles.calDate}>13</Text>
-                                <TouchableOpacity style={styles.calDateActive} onPress={selectMockDate}><Text style={styles.calDateActiveText}>14</Text></TouchableOpacity>
-                                <Text style={styles.calDate}>15</Text><Text style={styles.calDate}>16</Text><Text style={styles.calDate}>17</Text><Text style={styles.calDate}>18</Text><Text style={styles.calDate}>19</Text>
-                            </View>
-                        </View>
                     </View>
-                </View>
-            </Modal>
+                )}
+
+                {/* Date Display (useful for Today/Yesterday) */}
+                {activeTab !== t('results.tabPast') && (
+                    <View style={{ alignItems: 'center', marginTop: 12 }}>
+                        <Text style={{ color: '#10B981', fontSize: 13, fontWeight: '600' }}>
+                            {t('results.showingDrawsFor')} {formatDisplayDate(selectedDate)}
+                        </Text>
+                    </View>
+                )}
+            </View>
+
+            {/* Native Date Picker */}
+            {showDatePicker && (
+                <DateTimePicker
+                    value={selectedDate}
+                    mode="date"
+                    display="default"
+                    onChange={handleDateChange}
+                    maximumDate={new Date()}
+                />
+            )}
 
             {/* Results List */}
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.mainContent}>
-                <View style={styles.resultsContainer}>
+                
+                {isLoading ? (
+                    <ActivityIndicator size="large" color="#10B981" style={{ marginTop: 50 }} />
+                ) : results.length > 0 ? (
+                    <View style={styles.resultsContainer}>
+                        {results.map((item, index) => {
+                            const info = getLotteryDisplayInfo(item.lottery_name);
+                            return (
+                                <View key={`${item.idx || index}`} style={styles.resultCard}>
+                                    <View style={styles.cardHeader}>
+                                        <View style={styles.lotteryIdentity}>
+                                            <View style={[styles.lottoIcon, { backgroundColor: info.bg }]}>
+                                                {renderIcon(info)}
+                                            </View>
+                                            <View style={styles.lottoDetails}>
+                                                <Text style={styles.lottoName}>
+                                                    {t(`lotteries.${item.lottery_name.toLowerCase().replace(/ /g, '_')}`, { defaultValue: item.lottery_name })}
+                                                </Text>
+                                                <Text style={styles.drawDate}>
+                                                    {formatDisplayDate(new Date(item.date))}
+                                                </Text>
+                                            </View>
+                                        </View>
+                                        <Text style={styles.drawNo}>{t('results.drawNo')} {item.draw_no}</Text>
+                                    </View>
 
-                    {/* Result Card 1 */}
-                    <View style={styles.resultCard}>
-                        <View style={styles.cardHeader}>
-                            <View style={styles.lotteryIdentity}>
-                                <View style={[styles.lottoIcon, { backgroundColor: 'rgba(250, 204, 21, 0.1)' }]}>
-                                    <MaterialCommunityIcons name="crown" size={20} color="#FACC15" />
+                                    <View style={styles.ballsRow}>
+                                        {/* Render Letter if exists */}
+                                        {item.letter && (
+                                            <View style={[styles.ball, styles.ballLetter]}>
+                                                <Text style={styles.ballLetterText}>{item.letter}</Text>
+                                            </View>
+                                        )}
+                                        
+                                        {/* Render Numbers array */}
+                                        {Array.isArray(item.numbers) && item.numbers.map((num: any, i: number) => (
+                                            <View key={`num-${i}`} style={[styles.ball, styles.ballNumber]}>
+                                                <Text style={styles.ballNumberText}>{num}</Text>
+                                            </View>
+                                        ))}
+                                    </View>
                                 </View>
-                                <View style={styles.lottoDetails}>
-                                    <Text style={styles.lottoName}>මහජන සම්පත</Text>
-                                    <Text style={styles.drawDate}>
-                                        {activeTab === 'Past Results' ? selectedMockDate : 'Jan 26, 2026'}
-                                    </Text>
-                                </View>
-                            </View>
-                            <Text style={styles.drawNo}>No. 5892</Text>
-                        </View>
-
-                        <View style={styles.ballsRow}>
-                            <View style={[styles.ball, styles.ballLetter]}><Text style={styles.ballLetterText}>M</Text></View>
-                            <View style={[styles.ball, styles.ballNumber]}><Text style={styles.ballNumberText}>14</Text></View>
-                            <View style={[styles.ball, styles.ballNumber]}><Text style={styles.ballNumberText}>32</Text></View>
-                            <View style={[styles.ball, styles.ballNumber]}><Text style={styles.ballNumberText}>09</Text></View>
-                            <View style={[styles.ball, styles.ballNumber]}><Text style={styles.ballNumberText}>88</Text></View>
-                        </View>
-
-                        <View style={styles.cardFooter}>
-                            <Text style={styles.jackpotLabel}>Next Jackpot</Text>
-                            <Text style={styles.jackpotValue}>Rs. 24,500,000</Text>
-                        </View>
+                            );
+                        })}
                     </View>
-
-                    {/* Result Card 2 */}
-                    <View style={styles.resultCard}>
-                        <View style={styles.cardHeader}>
-                            <View style={styles.lotteryIdentity}>
-                                <View style={[styles.lottoIcon, { backgroundColor: 'rgba(16, 185, 129, 0.1)' }]}>
-                                    <Ionicons name="leaf" size={20} color="#10B981" />
-                                </View>
-                                <View style={styles.lottoDetails}>
-                                    <Text style={styles.lottoName}>ගොවිසෙත</Text>
-                                    <Text style={styles.drawDate}>
-                                        {activeTab === 'Past Results' ? selectedMockDate : 'Jan 26, 2026'}
-                                    </Text>
-                                </View>
-                            </View>
-                            <Text style={styles.drawNo}>No. 2201</Text>
-                        </View>
-
-                        <View style={styles.ballsRow}>
-                            <View style={[styles.ball, styles.ballLetter]}><Text style={styles.ballLetterText}>G</Text></View>
-                            <View style={[styles.ball, styles.ballNumber]}><Text style={styles.ballNumberText}>02</Text></View>
-                            <View style={[styles.ball, styles.ballNumber]}><Text style={styles.ballNumberText}>11</Text></View>
-                            <View style={[styles.ball, styles.ballNumber]}><Text style={styles.ballNumberText}>45</Text></View>
-                            <View style={[styles.ball, styles.ballNumber]}><Text style={styles.ballNumberText}>63</Text></View>
-                        </View>
-
-                        <View style={styles.cardFooter}>
-                            <Text style={styles.jackpotLabel}>Next Jackpot</Text>
-                            <Text style={styles.jackpotValue}>Rs. 65,000,000</Text>
-                        </View>
+                ) : (
+                     <View style={{ alignItems: 'center', marginTop: 80 }}>
+                        <Ionicons name="receipt-outline" size={64} color="#334155" />
+                        <Text style={{ color: '#64748B', marginTop: 16, fontSize: 16 }}>
+                            {activeTab === t('results.tabPast') ? t('results.promptSelectDate') : t('results.promptNoDraws')}
+                        </Text>
                     </View>
-
-                    {/* Result Card 3 */}
-                    <View style={styles.resultCard}>
-                        <View style={styles.cardHeader}>
-                            <View style={styles.lotteryIdentity}>
-                                <View style={[styles.lottoIcon, { backgroundColor: 'rgba(59, 130, 246, 0.1)' }]}>
-                                    <Ionicons name="home" size={20} color="#3B82F6" />
-                                </View>
-                                <View style={styles.lottoDetails}>
-                                    <Text style={styles.lottoName}>අද කෝටිපති</Text>
-                                    <Text style={styles.drawDate}>
-                                        {activeTab === 'Past Results' ? selectedMockDate : 'Jan 26, 2026'}
-                                    </Text>
-                                </View>
-                            </View>
-                            <Text style={styles.drawNo}>No. 1104</Text>
-                        </View>
-
-                        <View style={styles.ballsRow}>
-                            <View style={[styles.ball, styles.ballLetter]}><Text style={styles.ballLetterText}>K</Text></View>
-                            <View style={[styles.ball, styles.ballNumber]}><Text style={styles.ballNumberText}>07</Text></View>
-                            <View style={[styles.ball, styles.ballNumber]}><Text style={styles.ballNumberText}>22</Text></View>
-                            <View style={[styles.ball, styles.ballNumber]}><Text style={styles.ballNumberText}>39</Text></View>
-                            <View style={[styles.ball, styles.ballNumber]}><Text style={styles.ballNumberText}>50</Text></View>
-                        </View>
-
-                        <View style={styles.cardFooter}>
-                            <Text style={styles.jackpotLabel}>Next Jackpot</Text>
-                            <Text style={styles.jackpotValue}>Rs. 8,000,000</Text>
-                        </View>
-                    </View>
-
-                    {/* Result Card 4 */}
-                    <View style={styles.resultCard}>
-                        <View style={styles.cardHeader}>
-                            <View style={styles.lotteryIdentity}>
-                                <View style={[styles.lottoIcon, { backgroundColor: 'rgba(236, 72, 153, 0.1)' }]}>
-                                    <Ionicons name="trophy" size={20} color="#EC4899" />
-                                </View>
-                                <View style={styles.lottoDetails}>
-                                    <Text style={styles.lottoName}>ජය මල්ල</Text>
-                                    <Text style={styles.drawDate}>
-                                        {activeTab === 'Past Results' ? selectedMockDate : 'Jan 26, 2026'}
-                                    </Text>
-                                </View>
-                            </View>
-                            <Text style={styles.drawNo}>No. 0932</Text>
-                        </View>
-
-                        <View style={styles.ballsRow}>
-                            <View style={[styles.ball, styles.ballLetter]}><Text style={styles.ballLetterText}>J</Text></View>
-                            <View style={[styles.ball, styles.ballNumber]}><Text style={styles.ballNumberText}>19</Text></View>
-                            <View style={[styles.ball, styles.ballNumber]}><Text style={styles.ballNumberText}>21</Text></View>
-                            <View style={[styles.ball, styles.ballNumber]}><Text style={styles.ballNumberText}>55</Text></View>
-                            <View style={[styles.ball, styles.ballNumber]}><Text style={styles.ballNumberText}>72</Text></View>
-                        </View>
-
-                        <View style={styles.cardFooter}>
-                            <Text style={styles.jackpotLabel}>Next Jackpot</Text>
-                            <Text style={styles.jackpotValue}>Rs. 12,000,000</Text>
-                        </View>
-                    </View>
-
-                    {/* Result Card 5 */}
-                    <View style={styles.resultCard}>
-                        <View style={styles.cardHeader}>
-                            <View style={styles.lotteryIdentity}>
-                                <View style={[styles.lottoIcon, { backgroundColor: 'rgba(255, 255, 255, 0.1)' }]}>
-                                    <Ionicons name="football" size={20} color="#FFFFFF" />
-                                </View>
-                                <View style={styles.lottoDetails}>
-                                    <Text style={styles.lottoName}>Super Ball</Text>
-                                    <Text style={styles.drawDate}>
-                                        {activeTab === 'Past Results' ? selectedMockDate : 'Jan 26, 2026'}
-                                    </Text>
-                                </View>
-                            </View>
-                            <Text style={styles.drawNo}>No. 4002</Text>
-                        </View>
-
-                        <View style={styles.ballsRow}>
-                            <View style={[styles.ball, styles.ballLetter]}><Text style={styles.ballLetterText}>B</Text></View>
-                            <View style={[styles.ball, styles.ballNumber]}><Text style={styles.ballNumberText}>05</Text></View>
-                            <View style={[styles.ball, styles.ballNumber]}><Text style={styles.ballNumberText}>18</Text></View>
-                            <View style={[styles.ball, styles.ballNumber]}><Text style={styles.ballNumberText}>29</Text></View>
-                            <View style={[styles.ball, styles.ballNumber]}><Text style={styles.ballNumberText}>44</Text></View>
-                        </View>
-
-                        <View style={styles.cardFooter}>
-                            <Text style={styles.jackpotLabel}>Next Jackpot</Text>
-                            <Text style={styles.jackpotValue}>Rs. 4,500,000</Text>
-                        </View>
-                    </View>
-
-                </View>
+                )}
             </ScrollView>
         </SafeAreaView>
     );
@@ -246,6 +255,7 @@ const styles = StyleSheet.create({
     header: {
         paddingHorizontal: 20,
         paddingTop: 10,
+        paddingBottom: 5,
         backgroundColor: '#121212',
         zIndex: 100,
         marginBottom: 5,
@@ -290,6 +300,56 @@ const styles = StyleSheet.create({
     },
     tabTextActive: {
         color: '#FFFFFF',
+    },
+    pastResultsFilters: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginTop: 15,
+        gap: 10,
+    },
+    filterBtn: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#262626',
+        borderWidth: 1,
+        borderColor: 'rgba(255, 255, 255, 0.08)',
+        paddingVertical: 10,
+        paddingHorizontal: 12,
+        borderRadius: 12,
+        gap: 8,
+    },
+    filterBtnText: {
+        color: '#F5F5F5',
+        fontSize: 13,
+        fontWeight: '500',
+    },
+    searchDrawBox: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#262626',
+        borderWidth: 1,
+        borderColor: 'rgba(255, 255, 255, 0.08)',
+        borderRadius: 12,
+        paddingLeft: 12,
+        height: 42,
+    },
+    searchDrawInput: {
+        flex: 1,
+        color: '#F5F5F5',
+        fontSize: 13,
+        paddingVertical: 0,
+    },
+    searchDrawBtn: {
+        backgroundColor: '#10B981',
+        height: '100%',
+        paddingHorizontal: 12,
+        borderTopRightRadius: 12,
+        borderBottomRightRadius: 12,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     mainContent: {
         paddingHorizontal: 20,
@@ -341,6 +401,7 @@ const styles = StyleSheet.create({
         fontSize: 15,
         fontWeight: '700',
         color: '#F5F5F5',
+        textTransform: 'capitalize',
     },
     drawDate: {
         fontSize: 11,
@@ -358,10 +419,12 @@ const styles = StyleSheet.create({
     },
     ballsRow: {
         flexDirection: 'row',
-        justifyContent: 'space-between',
+        justifyContent: 'center',
         alignItems: 'center',
         paddingVertical: 5,
-        marginBottom: 15,
+        marginBottom: 5,
+        gap: 10,
+        flexWrap: 'wrap',
     },
     ball: {
         width: 42,
@@ -392,88 +455,5 @@ const styles = StyleSheet.create({
         color: '#000000',
         fontSize: 16,
         fontWeight: '700',
-    },
-    cardFooter: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        backgroundColor: 'rgba(0,0,0,0.2)',
-        marginHorizontal: -20,
-        marginBottom: -20,
-        paddingVertical: 10,
-        paddingHorizontal: 20,
-        borderTopWidth: 1,
-        borderTopColor: 'rgba(255, 255, 255, 0.05)',
-    },
-    jackpotLabel: {
-        fontSize: 11,
-        color: '#A3A3A3',
-    },
-    jackpotValue: {
-        fontSize: 13,
-        fontWeight: '600',
-        color: '#F59E0B',
-    },
-    modalOverlay: {
-        flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.6)',
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    calendarModal: {
-        width: '85%',
-        backgroundColor: '#1E293B',
-        borderRadius: 16,
-        padding: 20,
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.1)',
-    },
-    calendarHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 20,
-    },
-    calendarTitle: {
-        color: '#F8FAFC',
-        fontSize: 18,
-        fontWeight: '600',
-    },
-    calendarGrid: {
-        flexDirection: 'column',
-        gap: 10,
-    },
-    calendarRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-    },
-    calDay: {
-        color: '#64748B',
-        fontSize: 14,
-        fontWeight: '600',
-        width: 30,
-        textAlign: 'center',
-    },
-    calDate: {
-        color: '#E2E8F0',
-        fontSize: 15,
-        width: 30,
-        textAlign: 'center',
-        paddingVertical: 6,
-    },
-    calDateEmpty: {
-        width: 30,
-    },
-    calDateActive: {
-        backgroundColor: '#10B981',
-        borderRadius: 15,
-        width: 30,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    calDateActiveText: {
-        color: '#FFFFFF',
-        fontWeight: '700',
-        fontSize: 15,
     }
 });
