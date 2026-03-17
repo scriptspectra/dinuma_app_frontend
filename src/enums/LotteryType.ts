@@ -3,5 +3,5 @@ export enum LotteryType {
     GOVISETHA = 'GOVISETHA',
     DHANA_NIDHANAYA = 'DHANA_NIDHANAYA',
     MEGA_POWER = 'MEGA_POWER',
-    SUBA_DAWASAK = 'SUBA_DAWASAK',
+    NLB_JAYA = 'NLB_JAYA'
 }
