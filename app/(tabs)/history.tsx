@@ -12,7 +12,7 @@ export default function HistoryScreen() {
     const [isLoading, setIsLoading] = useState(false);
     const [activeFilter, setActiveFilter] = useState('All');
     const [searchQuery, setSearchQuery] = useState('');
-    
+
     const filters = ['All', 'Wins', 'Pending', 'Loss'];
 
     const lotteryManager = LotteryManager.getInstance();
@@ -53,10 +53,10 @@ export default function HistoryScreen() {
             if (activeFilter === 'Wins' && ticket.getStatus() !== 'WIN') return false;
             if (activeFilter === 'Pending' && ticket.getStatus() !== 'PENDING') return false;
             if (activeFilter === 'Loss' && ticket.getStatus() !== 'NO_WIN') return false;
-            
+
             // Filter by search query (draw number)
             if (searchQuery && !ticket.getDrawNumber().toString().includes(searchQuery)) return false;
-            
+
             return true;
         });
     }, [tickets, activeFilter, searchQuery]);
@@ -108,7 +108,7 @@ export default function HistoryScreen() {
                         const info = getLotteryDisplayInfo(ticket.getLotteryType());
                         const status = ticket.getStatus();
                         const date = ticket.getScannedAt();
-                        
+
                         return (
                             <TouchableOpacity key={ticket.getId()} style={styles.historyItem} activeOpacity={0.8}>
                                 <View style={styles.hLeft}>
@@ -153,13 +153,13 @@ export default function HistoryScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#0F172A',
+        backgroundColor: '#121212',
     },
     header: {
         paddingHorizontal: 20,
         paddingTop: 10,
         paddingBottom: 5,
-        backgroundColor: '#0F172A',
+        backgroundColor: '#121212',
         zIndex: 100,
     },
     headerTitle: {
