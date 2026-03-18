@@ -31,7 +31,6 @@ function RootLayoutNav() {
   const segments = useSegments();
   const router = useRouter();
 
-  // Auth routing
   useEffect(() => {
     if (!isLoaded) return;
 
@@ -44,17 +43,12 @@ function RootLayoutNav() {
     }
   }, [isSignedIn, isLoaded, segments]);
 
-  // Register FCM token once auth is ready
   useEffect(() => {
     if (!isLoaded) return;
 
-    registerForPushNotifications(
-      user?.id ?? null,
-      null, // null = subscribe to all lotteries
-    );
+    registerForPushNotifications(user?.id ?? null, null);
   }, [isLoaded, user]);
 
-  // Setup notification listeners
   useEffect(() => {
     const cleanup = setupNotificationListeners();
     return cleanup;
@@ -78,10 +72,6 @@ function RootLayoutNav() {
 
 export default function RootLayout() {
   return (
-    // NOTE: No <ClerkLoaded> here — that wrapper renders NOTHING until Clerk
-    // initialises, blocking Expo Router from mounting its stack and populating
-    // the segments array. Instead we use `if (!isLoaded) return;` inside the
-    // useEffect above to gate routing decisions.
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
       <RootLayoutNav />
     </ClerkProvider>

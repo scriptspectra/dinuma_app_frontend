@@ -6,7 +6,6 @@ import { Platform } from "react-native";
 const BACKEND_URL =
   "https://lottery-results-scraper-6c6133da80ae.herokuapp.com";
 
-// Configure how notifications appear when app is open
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
@@ -102,7 +101,6 @@ export const setupNotificationListeners = () => {
     },
   );
 
-  // Fired when user TAPS the notification
   const responseSub = Notifications.addNotificationResponseReceivedListener(
     (response) => {
       console.log("User tapped notification:", response);
@@ -121,7 +119,6 @@ export const setupNotificationListeners = () => {
     },
   );
 
-  // Return cleanup function
   return () => {
     foregroundSub.remove();
     responseSub.remove();
