@@ -1,49 +1,75 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack, useRouter, useSegments } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
-import { useEffect } from 'react';
+import {
+  DarkTheme,
+  DefaultTheme,
+  ThemeProvider,
+} from "@react-navigation/native";
+import { Stack, useRouter, useSegments } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
+import "react-native-reanimated";
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
-import { ClerkProvider, useAuth } from '@clerk/clerk-expo';
-import { tokenCache } from '@/src/lib/tokenCache';
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import { tokenCache } from "@/src/lib/tokenCache";
+import {
+  registerForPushNotifications,
+  setupNotificationListeners,
+} from "@/src/services/NotificationService";
+import { ClerkProvider, useAuth, useUser } from "@clerk/clerk-expo";
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!;
 
 if (!publishableKey) {
   throw new Error(
-    'Missing Publishable Key. Please set EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY in your .env',
+    "Missing Publishable Key. Please set EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY in your .env",
   );
 }
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
   const { isLoaded, isSignedIn } = useAuth();
+  const { user } = useUser();
   const segments = useSegments();
   const router = useRouter();
 
+  // Auth routing
   useEffect(() => {
-    // Wait for Clerk to finish initialising before making any routing decisions
     if (!isLoaded) return;
 
-    const inAuthGroup = segments[0] === '(auth)';
+    const inAuthGroup = segments[0] === "(auth)";
 
     if (isSignedIn && inAuthGroup) {
-      // User is signed in but on an auth screen → go to the app
-      router.replace('/(tabs)');
+      router.replace("/(tabs)");
     } else if (!isSignedIn && !inAuthGroup) {
-      // User is NOT signed in and is not on an auth screen → send to sign-in
-      router.replace('/(auth)/sign-in');
+      router.replace("/(auth)/sign-in");
     }
   }, [isSignedIn, isLoaded, segments]);
 
+  // Register FCM token once auth is ready
+  useEffect(() => {
+    if (!isLoaded) return;
+
+    registerForPushNotifications(
+      user?.id ?? null,
+      null, // null = subscribe to all lotteries
+    );
+  }, [isLoaded, user]);
+
+  // Setup notification listeners
+  useEffect(() => {
+    const cleanup = setupNotificationListeners();
+    return cleanup;
+  }, []);
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
       <Stack>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
+        <Stack.Screen
+          name="modal"
+          options={{ presentation: "modal", title: "Modal" }}
+        />
       </Stack>
       <StatusBar style="auto" />
     </ThemeProvider>
