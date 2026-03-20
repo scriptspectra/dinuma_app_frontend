@@ -29,4 +29,8 @@ export class LotteryManager {
     public async getUserTickets(userId: string): Promise<Ticket[]> {
         return await this.dbService.getUserTickets(userId);
     }
+
+    public async getDrawData(lotteryType: string, drawNumber: number): Promise<any | null> {
+        return await this.dbService.getJayaDrawData(lotteryType, drawNumber);
+    }
 }

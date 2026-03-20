@@ -56,6 +56,10 @@ export class Ticket {
         return [...this.scannedNumbers];
     }
 
+    public getRawQRData(): string {
+        return this.rawQRData;
+    }
+
     public getScannedLetter(): string | null {
         return this.scannedLetter;
     }
