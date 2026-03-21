@@ -32,6 +32,12 @@ export abstract class LotteryBase {
     public setIsResultOut(value: boolean): void {
         this.isResultOut = value;
     }
+    
+    
+ 
+    public hasBonusDraw(): boolean {
+        return false;
+    }
 
     public abstract getMatchingRule(): MatchingRule;
     public abstract getTotalNumbers(): number;

@@ -1,6 +1,6 @@
 import { LotteryType } from '../enums/LotteryType';
 import { TicketStatus } from '../enums/TicketStatus';
-import { Ticket } from '../models/Ticket'; //To-be implemented
+import { Ticket } from '../models/Ticket';
 
 export class Parser {
     private static instance: Parser | null = null;
@@ -8,9 +8,9 @@ export class Parser {
     private static readonly CODE_MAP: Record<string, LotteryType> = {
         '0800': LotteryType.MAHAJANA_SAMPATHA,
         '0810': LotteryType.GOVISETHA,
-        '0830': LotteryType.DHANA_NIDHANAYA,
-        '0840': LotteryType.MEGA_POWER,
-        '0860': LotteryType.SUBA_DAWASAK,
+        '0840': LotteryType.DHANA_NIDHANAYA,
+        '0830': LotteryType.MEGA_POWER,
+        '0870': LotteryType.NLB_JAYA
     };
 
     private constructor() { }
@@ -25,7 +25,7 @@ export class Parser {
     public parse(rawData: string, userId: string): Ticket {
         const type = this.detectType(rawData);
         const numbers = this.extractNumbers(rawData, type);
-        const letter = this.extractLetter(rawData);
+        const letter = this.extractLetter(rawData, type);
         const specialComponent = this.extractSpecialComponent(rawData, type);
         const drawNumber = parseInt(this.extractDrawNumber(rawData));
 
@@ -67,11 +67,28 @@ export class Parser {
         let pattern: RegExp;
 
         switch (type) {
+            case LotteryType.MAHAJANA_SAMPATHA:
+                
+                pattern = /\d{15}\s+[A-Za-z]\s+(\d)(\d)(\d)(\d)(\d)(\d)/;
+                break;
+
+            case LotteryType.NLB_JAYA:
+                
+                pattern = /[A-Za-z]\s+(\d)\s+(\d)\s+(\d)\s+(\d)/;
+                break;
+
+            case LotteryType.MEGA_POWER:
+                
+                pattern = /[A-Za-z]\s+\d+\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)/;
+                break;
+
             case LotteryType.GOVISETHA:
+                
                 pattern = /\t[A-Za-z]\t(\d+)\t(\d+)\t(\d+)\t(\d+)\t/;
                 break;
 
             case LotteryType.DHANA_NIDHANAYA:
+                
                 pattern = /\t[A-Za-z]\t(\d+)\t(\d+)\t(\d+)\t(\d+)\t/;
                 break;
 
@@ -88,24 +105,52 @@ export class Parser {
         return match.slice(1);
     }
 
-    private extractLetter(rawData: string): string | null {
-        const match = rawData.match(/\t([A-Za-z])\t\d+\t/);
+    private extractLetter(rawData: string, type: LotteryType): string | null {
+        let pattern: RegExp;
+
+        switch (type) {
+            case LotteryType.MAHAJANA_SAMPATHA:
+                
+                pattern = /\d{15}\s+([A-Za-z])\s+\d{6}/;
+                break;
+
+            case LotteryType.NLB_JAYA:
+               
+                pattern = /([A-Za-z])\s+\d\s+\d\s+\d\s+\d/;
+                break;
+
+            case LotteryType.MEGA_POWER:
+                
+                pattern = /([A-Za-z])\s+\d+\s+\d+/;
+                break;
+
+            case LotteryType.GOVISETHA:
+            case LotteryType.DHANA_NIDHANAYA:
+            default:
+                
+                pattern = /\t([A-Za-z])\t\d+\t/;
+                break;
+        }
+
+        const match = rawData.match(pattern);
         return match ? match[1] : null;
     }
 
     private extractSpecialComponent(rawData: string, type: LotteryType): string | null {
         switch (type) {
-            case LotteryType.DHANA_NIDHANAYA:
-                //TO-DO
-                return null;
+            case LotteryType.MEGA_POWER: {
+                
+                const pattern = /[A-Za-z]\s+(\d+)\s+\d+\s+\d+\s+\d+\s+\d+/;
+                const match = rawData.match(pattern);
+                return match ? match[1] : null;
+            }
 
-            case LotteryType.MEGA_POWER:
-                //TO-DO
-                return null;
-
-            case LotteryType.SUBA_DAWASAK:
-                //TO-DO
-                return null;
+            case LotteryType.DHANA_NIDHANAYA: {
+                
+                const pattern = /\d+\s+\d+\s+\d+\s+\d+\s+([A-Za-z])\s+\d{4}/;
+                const match = rawData.match(pattern);
+                return match ? match[1] : null;
+            }
 
             default:
                 return null;
