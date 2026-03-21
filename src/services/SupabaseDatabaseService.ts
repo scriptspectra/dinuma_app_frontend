@@ -89,19 +89,20 @@ export class SupabaseDatabaseService implements IDatabaseService {
             case 'GOVISETHA': return 'govisetha';
             case 'DHANA_NIDHANAYA': return 'dhana-nidhanaya';
             case 'MEGA_POWER': return 'mega-power';
+            case 'NLB_JAYA': return 'nlb-jaya';
             case 'SUBA_DAWASAK': return 'suba-dawasak';
             default: return enumValue.toLowerCase().replace(/_/g, '-');
         }
     }
 
-    public async getJayaDrawData(lotteryType: string, drawNumber: number): Promise<any | null> {
+    public async getJayaDrawData(lotteryType: string, drawNumber: string): Promise<any | null> {
         const dbLotteryType = this.mapLotteryTypeToDbString(lotteryType);
 
         const { data, error } = await supabase
             .from('jaya_draws')
             .select('*')
             .eq('lottery_name', dbLotteryType)
-            .eq('draw_no', drawNumber)
+            .eq('draw_no', parseInt(drawNumber, 10))
             .single();
 
         if (error) {
