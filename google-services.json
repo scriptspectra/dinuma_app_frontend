@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "677990810111",
+    "project_id": "nlb-lottery",
+    "storage_bucket": "nlb-lottery.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:677990810111:android:fcb08656de1088e2ab27ca",
+        "android_client_info": {
+          "package_name": "com.nethulnanayakkara.Dinuma_proj"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCwkJSMNeLgQm28b8q7hNr1DHyEaUDtJTo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
