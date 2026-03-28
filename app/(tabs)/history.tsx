@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -22,6 +23,14 @@ export default function HistoryScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [activeFilter, setActiveFilter] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onRefresh = async () => {
+    if (!user?.id) return;
+    setRefreshing(true);
+    await loadTickets();
+    setRefreshing(false);
+  };
 
   const filters = [
     t("history.filterAll"),
@@ -185,6 +194,14 @@ export default function HistoryScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.mainContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor="#10B981"
+            colors={["#10B981"]}
+          />
+        }
       >
         {isLoading ? (
           <ActivityIndicator
@@ -204,34 +221,55 @@ export default function HistoryScreen() {
                 style={styles.historyItem}
                 activeOpacity={0.8}
               >
-                <View style={styles.hLeft}>
-                  <View style={styles.hIcon}>{renderIcon(info)}</View>
-                  <View style={styles.hInfo}>
-                    <Text style={styles.hName}>{info.name}</Text>
-                    <Text style={styles.hMeta}>
-                      #{ticket.getDrawNumber()} • {date.toLocaleDateString()}
-                    </Text>
-                  </View>
-                </View>
-                <View style={styles.hRight}>
-                  {status === "WIN" ? (
-                    <>
-                      <Text style={styles.winAmount}>
-                        Rs. {ticket.getWinAmount()}
-                      </Text>
-                      <Text style={styles.statusWinner}>
-                        {t("history.winner")}
-                      </Text>
-                    </>
-                  ) : status === "PENDING" ? (
-                    <View style={styles.statusPendingBg}>
-                      <Text style={styles.statusPending}>
-                        {t("history.filterPending")}
+                <View style={styles.historyItemTop}>
+                  <View style={styles.hLeft}>
+                    <View style={styles.hIcon}>{renderIcon(info)}</View>
+                    <View style={styles.hInfo}>
+                      <Text style={styles.hName}>{info.name}</Text>
+                      <Text style={styles.hMeta}>
+                        #{ticket.getDrawNumber()} • {date.toLocaleDateString()}
                       </Text>
                     </View>
-                  ) : (
-                    <Text style={styles.statusLoss}>{t("history.noWin")}</Text>
-                  )}
+                  </View>
+                  <View style={styles.hRight}>
+                    {status === "WIN" ? (
+                      <>
+                        <Text style={styles.winAmount}>
+                          Rs. {ticket.getWinAmount()}
+                        </Text>
+                        <Text style={styles.statusWinner}>
+                          {t("history.winner")}
+                        </Text>
+                      </>
+                    ) : status === "PENDING" ? (
+                      <View style={styles.statusPendingBg}>
+                        <Text style={styles.statusPending}>
+                          {t("history.filterPending")}
+                        </Text>
+                      </View>
+                    ) : (
+                      <Text style={styles.statusLoss}>{t("history.noWin")}</Text>
+                    )}
+                  </View>
+                </View>
+
+                {/* Scanned Numbers Display */}
+                <View style={styles.ballsRow}>
+                  {ticket.getScannedLetter() ? (
+                    <View style={[styles.ball, styles.ballLetter]}>
+                      <Text style={styles.ballLetterText}>
+                        {ticket.getScannedLetter()}
+                      </Text>
+                    </View>
+                  ) : null}
+                  {(ticket.getScannedNumbers() || []).map((num: any, i: number) => (
+                    <View
+                      key={`num-${ticket.getId()}-${i}`}
+                      style={[styles.ball, styles.ballNumber]}
+                    >
+                      <Text style={styles.ballNumberText}>{num}</Text>
+                    </View>
+                  ))}
                 </View>
               </TouchableOpacity>
             );
@@ -330,12 +368,51 @@ const styles = StyleSheet.create({
     backgroundColor: "#262626",
     borderRadius: 16,
     padding: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
     marginBottom: 12,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.08)",
+  },
+  historyItemTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  ballsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 14,
+    gap: 8,
+    flexWrap: "wrap",
+  },
+  ball: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  ballLetter: {
+    backgroundColor: "#EF4444",
+    borderWidth: 1.5,
+    borderColor: "rgba(255, 255, 255, 0.2)",
+  },
+  ballLetterText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  ballNumber: {
+    backgroundColor: "#FACC15",
+  },
+  ballNumberText: {
+    color: "#000000",
+    fontSize: 14,
+    fontWeight: "700",
   },
   hLeft: {
     flexDirection: "row",

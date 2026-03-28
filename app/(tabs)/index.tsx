@@ -11,6 +11,7 @@ import {
   Dimensions,
   Image,
   Modal,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -50,6 +51,14 @@ export default function HomeScreen() {
 
   const [recentTickets, setRecentTickets] = useState<Ticket[]>([]);
   const [isLoadingTickets, setIsLoadingTickets] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onRefresh = async () => {
+    if (!user?.id) return;
+    setRefreshing(true);
+    await loadRecentTickets(user.id);
+    setRefreshing(false);
+  };
 
   // Sync user with Supabase on mount/load
   useEffect(() => {
@@ -253,6 +262,14 @@ export default function HomeScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor="#10B981"
+            colors={["#10B981"]}
+          />
+        }
       >
         {/* Hero Card - Next Draw */}
         <View style={styles.heroCard}>
