@@ -4,12 +4,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth, useUser } from '@clerk/clerk-expo';
 import { useTranslation } from 'react-i18next';
+import { useRouter } from 'expo-router';
 
 export default function ProfileScreen() {
     const { t, i18n } = useTranslation();
     const [notificationsEnabled, setNotificationsEnabled] = useState(true);
     const { signOut } = useAuth();
     const { user } = useUser();
+    const router = useRouter();
 
     const handleSignOut = async () => {
         try {
@@ -97,7 +99,7 @@ export default function ProfileScreen() {
 
                 <Text style={styles.menuTitle}>{t('profile.support')}</Text>
                 <View style={styles.menuGroup}>
-                    <TouchableOpacity style={styles.menuItem} activeOpacity={0.7}>
+                    <TouchableOpacity style={styles.menuItem} activeOpacity={0.7} onPress={() => router.push('/help')}>
                         <View style={styles.menuLeft}>
                             <View style={styles.menuIcon}>
                                 <Ionicons name="help-circle" size={18} color="#F5F5F5" />
@@ -109,7 +111,7 @@ export default function ProfileScreen() {
                         </View>
                     </TouchableOpacity>
 
-                    <TouchableOpacity style={[styles.menuItem, { borderBottomWidth: 0 }]} activeOpacity={0.7}>
+                    <TouchableOpacity style={[styles.menuItem, { borderBottomWidth: 0 }]} activeOpacity={0.7} onPress={() => router.push('/privacy')}>
                         <View style={styles.menuLeft}>
                             <View style={styles.menuIcon}>
                                 <Ionicons name="shield-checkmark" size={18} color="#F5F5F5" />
