@@ -5,4 +5,5 @@ export interface IDatabaseService {
     saveTicket(ticket: Ticket): Promise<void>;
     getUserTickets(userId: string): Promise<Ticket[]>;
     saveUser(user: User): Promise<void>;
+    deleteTicket(ticketId: string): Promise<void>;
 }
