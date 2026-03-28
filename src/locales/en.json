@@ -65,5 +65,32 @@
     "mega power": "Mega Power",
     "dhana nidhanaya": "Dhana Nidhanaya",
     "suba dawasak": "Suba Dawasak"
+  },
+  "help": {
+    "faqTitle": "Frequently Asked Questions",
+    "q1": "How do I scan a ticket?",
+    "a1": "Go to the Home tab and tap on 'Scan Ticket'. Point your camera at QR code on your lottery ticket.",
+    "q2": "When are results updated?",
+    "a2": "Results are updated daily as soon as the official draws are published by the lottery board.",
+    "q3": "How do I claim my winnings?",
+    "a3": "If your ticket shows as a winner, please visit the nearest authorized lottery dealer or the main board office for large amounts.",
+    "q4": "How do I see results of a specific lottery?",
+    "a4": "Go to the Results page and enter the draw number of your lottery, or select the lottery date to show all the lottery results for that date.",
+    "supportTitle": "Need more help?",
+    "supportDesc": "Contact our support team anytime.",
+    "contactBtn": "Contact Support"
+  },
+  "privacy": {
+    "lastUpdated": "Last Updated: October 2026",
+    "h1": "1. Data Collection",
+    "p1": "We collect minimal personal data to provide our lottery scanning services. This includes your email, name, profile picture, and history of scanned tickets. We do not store full payment information.",
+    "h2": "2. Secure Processing",
+    "p2": "All your ticket history and validation checks are securely processed over encrypted connections. We value your privacy and implement industry-standard practices.",
+    "h3": "3. Camera Access",
+    "p3": "Camera permissions are strictly used for scanning lottery barcodes and QR codes locally on your device. We do not secretly record or upload your camera feed to our servers.",
+    "h4": "4. Data Sharing",
+    "p4": "We will never sell or rent your personal information to third parties. Data is only shared when necessary with essential service providers like authentication (Clerk) and database hosting (Supabase).",
+    "h5": "5. User Rights",
+    "p5": "You maintain full rights to request an export of your personal data or completely have your account and its associated history deleted from our system at any time."
   }
 }
