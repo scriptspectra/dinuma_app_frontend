@@ -39,6 +39,18 @@ export class SupabaseDatabaseService implements IDatabaseService {
         }
     }
 
+    public async deleteTicket(ticketId: string): Promise<void> {
+        const { error } = await supabase
+            .from('tickets')
+            .delete()
+            .eq('id', ticketId);
+
+        if (error) {
+            console.error('Error deleting ticket:', error);
+            throw new Error(`Failed to delete ticket: ${error.message}`);
+        }
+    }
+
     public async getUserTickets(userId: string): Promise<Ticket[]> {
         const { data, error } = await supabase
             .from('tickets')

@@ -6,11 +6,14 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
+  Alert,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  ToastAndroid,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -59,6 +62,37 @@ export default function HistoryScreen() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const deleteTicket = async (ticketId: string) => {
+    try {
+      setIsLoading(true);
+      await lotteryManager.deleteTicket(ticketId);
+      setTickets((prev) => prev.filter((t) => t.getId() !== ticketId));
+      if (Platform.OS === 'android') {
+        ToastAndroid.show(t('history.ticketDeleted', 'Ticket deleted successfully'), ToastAndroid.SHORT);
+      }
+    } catch (error) {
+      console.error("Delete failed:", error);
+      Alert.alert(t('common.error', 'Error'), t('history.deleteError', 'Failed to delete ticket. Please try again.'));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const confirmDelete = (ticketId: string, drawNo: string) => {
+    Alert.alert(
+      t('history.deleteConfirmTitle', 'Delete Ticket'),
+      t('history.deleteConfirmMessage', 'Are you sure you want to delete draw #{{drawNo}} from your history?', { drawNo }),
+      [
+        { text: t('history.cancel', 'Cancel'), style: 'cancel' },
+        { 
+          text: t('history.delete', 'Delete'), 
+          style: 'destructive',
+          onPress: () => deleteTicket(ticketId)
+        }
+      ]
+    );
   };
 
   const getLotteryDisplayInfo = (type: string) => {
@@ -220,6 +254,7 @@ export default function HistoryScreen() {
                 key={ticket.getId()}
                 style={styles.historyItem}
                 activeOpacity={0.8}
+                onLongPress={() => confirmDelete(ticket.getId(), ticket.getDrawNumber().toString())}
               >
                 <View style={styles.historyItemTop}>
                   <View style={styles.hLeft}>

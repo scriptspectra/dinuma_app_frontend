@@ -26,7 +26,11 @@
     "youWon": "You Won",
     "pending": "Pending",
     "noLuck": "No Luck",
-    "drawNum": "Draw #"
+    "drawNum": "Draw #",
+    "checkLuck": "Checking Results?",
+    "heroTitle": "Scan & Win Today!",
+    "heroSubtitle": "Easily verify your lottery tickets to discover if you've won the jackpot.",
+    "resultsUpdateIn": "Results Update In"
   },
   "history": {
     "myScans": "My Scans",
