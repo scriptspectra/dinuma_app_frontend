@@ -27,10 +27,18 @@ export const registerForPushNotifications = async (
 
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync("default", {
-      name: "default",
+      name: "Default Notifications",
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 250, 250, 250],
       lightColor: "#FF231F7C",
+    });
+
+    await Notifications.setNotificationChannelAsync("wins", {
+      name: "Jackpot & Wins",
+      importance: Notifications.AndroidImportance.MAX,
+      vibrationPattern: [0, 500, 250, 500, 250, 500],
+      lightColor: "#FFD700", // Gold
+      sound: "default",
     });
   }
 
